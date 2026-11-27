@@ -1,0 +1,8 @@
+:root { --bg:#f4f6fb; --ink:#172036; --card:#fff; --line:#d9deea; --brand:#2b3fd6; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1424; --ink:#eef1fa; --card:#192038; --line:#2b3556; --brand:#8da0ff; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,"Noto Sans","Noto Sans Devanagari","Noto Sans Kannada","Noto Sans Tamil",sans-serif; }
+main { max-width:760px; margin:0 auto; padding:24px 20px; }
+.langs { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.lang { background:var(--card); border:2px solid var(--line); border-radius:18px; padding:18px; font:inherit; font-size:24px; color:var(--ink); cursor:pointer; min-height:72px; }
+.lang:hover { border-color:var(--brand); }

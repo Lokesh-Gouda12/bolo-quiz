@@ -1,0 +1,231 @@
+{
+ "languages": [
+  {
+   "id": "hi",
+   "name": "हिन्दी",
+   "english": "Hindi",
+   "speech_code": "hi-IN",
+   "questions": [
+    {
+     "id": "q1",
+     "text": "5 aur 3 ka jod kitna hota hai?",
+     "hint": "5 + 3",
+     "accepted": [
+      "8",
+      "aath",
+      "eight",
+      "आठ"
+     ],
+     "options": [
+      "6",
+      "8",
+      "9"
+     ],
+     "explanation": "5 mein 3 jodo: 6, 7, 8. Jawab 8 hai."
+    },
+    {
+     "id": "q2",
+     "text": "Paudhe dhoop se apna khana kaise banate hain?",
+     "hint": "How do plants make food?",
+     "accepted": [
+      "photosynthesis",
+      "prakash sansleshan",
+      "प्रकाश संश्लेषण"
+     ],
+     "options": [
+      "Photosynthesis",
+      "Digestion",
+      "Evaporation"
+     ],
+     "explanation": "Paudhe dhoop, paani aur hawa se khana banate hain. Ise photosynthesis kehte hain."
+    },
+    {
+     "id": "q3",
+     "text": "Aadha aur aadha milakar kitna hota hai?",
+     "hint": "1/2 + 1/2",
+     "accepted": [
+      "1",
+      "ek",
+      "one",
+      "एक",
+      "poora"
+     ],
+     "options": [
+      "1/4",
+      "1",
+      "2"
+     ],
+     "explanation": "Do aadhe milkar ek poora banta hai."
+    }
+   ]
+  },
+  {
+   "id": "kn",
+   "name": "ಕನ್ನಡ",
+   "english": "Kannada",
+   "speech_code": "kn-IN",
+   "questions": [
+    {
+     "id": "q1",
+     "text": "5 mattu 3 sertisidare eshtu?",
+     "hint": "5 + 3",
+     "accepted": [
+      "8",
+      "yentu",
+      "eight",
+      "ಎಂಟು"
+     ],
+     "options": [
+      "6",
+      "8",
+      "9"
+     ],
+     "explanation": "5 ge 3 serisi: 6, 7, 8. Uttara 8."
+    },
+    {
+     "id": "q2",
+     "text": "Gidagalu aahara hege tayaaru madutte?",
+     "hint": "How do plants make food?",
+     "accepted": [
+      "photosynthesis",
+      "ಸಂಶ್ಲೇಷಣೆ"
+     ],
+     "options": [
+      "Photosynthesis",
+      "Digestion",
+      "Evaporation"
+     ],
+     "explanation": "Gidagalu belaku, neeru, gaali upayogisi aahara tayaaru madutte. Idu photosynthesis."
+    },
+    {
+     "id": "q3",
+     "text": "Ardha mattu ardha sertisidare eshtu?",
+     "hint": "1/2 + 1/2",
+     "accepted": [
+      "1",
+      "ondu",
+      "one",
+      "ಒಂದು"
+     ],
+     "options": [
+      "1/4",
+      "1",
+      "2"
+     ],
+     "explanation": "Eradu ardha sertare ondu poorna."
+    }
+   ]
+  },
+  {
+   "id": "ta",
+   "name": "தமிழ்",
+   "english": "Tamil",
+   "speech_code": "ta-IN",
+   "questions": [
+    {
+     "id": "q1",
+     "text": "5 um 3 um serndha ennaa varum?",
+     "hint": "5 + 3",
+     "accepted": [
+      "8",
+      "ettu",
+      "eight",
+      "எட்டு"
+     ],
+     "options": [
+      "6",
+      "8",
+      "9"
+     ],
+     "explanation": "5 oda 3 serthaa: 6, 7, 8. Vidai 8."
+    },
+    {
+     "id": "q2",
+     "text": "Sediyal unavai eppadi thayaarikkum?",
+     "hint": "How do plants make food?",
+     "accepted": [
+      "photosynthesis",
+      "ஒளிச்சேர்க்கை"
+     ],
+     "options": [
+      "Photosynthesis",
+      "Digestion",
+      "Evaporation"
+     ],
+     "explanation": "Sediyal velicham, thanni, kaatru vechu unavu seiyum. Idhu photosynthesis."
+    },
+    {
+     "id": "q3",
+     "text": "Paadhi um paadhi um serndha ennaa?",
+     "hint": "1/2 + 1/2",
+     "accepted": [
+      "1",
+      "ondru",
+      "one",
+      "ஒன்று"
+     ],
+     "options": [
+      "1/4",
+      "1",
+      "2"
+     ],
+     "explanation": "Rendu paadhi serndhaa oru muzhu."
+    }
+   ]
+  },
+  {
+   "id": "en",
+   "name": "English",
+   "english": "English",
+   "speech_code": "en-IN",
+   "questions": [
+    {
+     "id": "q1",
+     "text": "What is 5 plus 3?",
+     "hint": "Say your answer out loud",
+     "accepted": [
+      "8",
+      "eight"
+     ],
+     "options": [
+      "6",
+      "8",
+      "9"
+     ],
+     "explanation": "Count up from 5: 6, 7, 8. The answer is 8."
+    },
+    {
+     "id": "q2",
+     "text": "Which process do plants use to make food from sunlight?",
+     "hint": "Say your answer out loud",
+     "accepted": [
+      "photosynthesis"
+     ],
+     "options": [
+      "Photosynthesis",
+      "Digestion",
+      "Evaporation"
+     ],
+     "explanation": "Plants use sunlight, water and air to make food. This is photosynthesis."
+    },
+    {
+     "id": "q3",
+     "text": "What is half plus half?",
+     "hint": "Say your answer out loud",
+     "accepted": [
+      "1",
+      "one",
+      "a whole",
+      "whole"
+     ],
+     "options": [
+      "1/4",
+      "1",
+      "2"
+     ],
+     "explanation": "Two halves make one whole."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+"""App settings, read from environment variables. Every value has a safe default,
+so the app starts without a .env file and without any secret keys."""
+import os
+
+APP_NAME = os.getenv("APP_NAME", "Bolo Quiz API")
+APP_ENV = os.getenv("APP_ENV", "development")
+CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
+# Optional. Only used by future AI features. Missing key must never crash the app.
+AI_API_KEY = os.getenv("AI_API_KEY", "")
