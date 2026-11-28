@@ -5,11 +5,24 @@
    "name": "हिन्दी",
    "english": "Hindi",
    "speech_code": "hi-IN",
+   "greeting": "नमस्ते! बोलकर अपना जवाब दें।",
+   "greeting_phonetic": "Namaste! Bolkar apna jawaab dein.",
    "questions": [
     {
      "id": "q1",
+     "pack": "core",
+     "topic": "Math",
+     "difficulty": "Easy",
      "text": "5 aur 3 ka jod kitna hota hai?",
+     "speak_native": "5 और 3 का जोड़ कितना होता है?",
+     "speak_phonetic": "Paanch aur teen ka jod kitna hota hai?",
      "hint": "5 + 3",
+     "sample_phrases": [
+      "jawab aath hai",
+      "आठ",
+      "eight",
+      "8"
+     ],
      "accepted": [
       "8",
       "aath",
@@ -21,12 +34,58 @@
       "8",
       "9"
      ],
-     "explanation": "5 mein 3 jodo: 6, 7, 8. Jawab 8 hai."
+     "explanation": "5 mein 3 jodo: 6, 7, 8. Jawab 8 hai.",
+     "explanation_native": "5 में 3 जोड़ो: 6, 7, 8। जवाब 8 है।",
+     "misconceptions": [
+      {
+       "code": "counted_start_twice",
+       "forms": [
+        "9",
+        "nau",
+        "nine",
+        "नौ",
+        "ombattu",
+        "yombattu",
+        "ಒಂಬತ್ತು",
+        "onbadhu",
+        "ஒன்பது"
+       ],
+       "label": "Counted the starting number twice (5 + 3 = 9)",
+       "feedback": "You counted the 5 twice. Keep 5 in your head and count up 3 steps: 6, 7, 8.",
+       "feedback_native": "आपने 5 को दो बार गिन लिया। 5 को मन में रखकर आगे 3 कदम गिनें: 6, 7, 8।"
+      },
+      {
+       "code": "added_only_one",
+       "forms": [
+        "6",
+        "chhah",
+        "chhe",
+        "six",
+        "छह",
+        "aaru",
+        "ಆறு",
+        "ஆறு"
+       ],
+       "label": "Added only 1 instead of 3 (5 + 3 = 6)",
+       "feedback": "You only moved 1 step forward from 5 (5 + 1 = 6). Move 3 full steps: 6, 7, 8.",
+       "feedback_native": "आपने 5 से सिर्फ 1 कदम आगे गिना। पूरे 3 कदम गिनें: 6, 7, 8।"
+      }
+     ]
     },
     {
      "id": "q2",
+     "pack": "core",
+     "topic": "Science",
+     "difficulty": "Easy",
      "text": "Paudhe dhoop se apna khana kaise banate hain?",
+     "speak_native": "पौधे धूप से अपना खाना कैसे बनाते हैं?",
+     "speak_phonetic": "Paudhe dhoop se apna khaana kaise banaate hain?",
      "hint": "How do plants make food?",
+     "sample_phrases": [
+      "photosynthesis",
+      "prakash sansleshan",
+      "प्रकाश संश्लेषण"
+     ],
      "accepted": [
       "photosynthesis",
       "prakash sansleshan",
@@ -37,12 +96,52 @@
       "Digestion",
       "Evaporation"
      ],
-     "explanation": "Paudhe dhoop, paani aur hawa se khana banate hain. Ise photosynthesis kehte hain."
+     "explanation": "Paudhe dhoop, paani aur hawa se khana banate hain. Ise photosynthesis kehte hain.",
+     "explanation_native": "पौधे धूप, पानी और हवा से खाना बनाते हैं। इसे प्रकाश संश्लेषण कहते हैं।",
+     "misconceptions": [
+      {
+       "code": "confused_digestion",
+       "forms": [
+        "digestion",
+        "pachan",
+        "पाचन",
+        "ಜೀರ್ಣಕ್ರಿಯೆ",
+        "செரிமானம்"
+       ],
+       "label": "Confused plant food-making with Digestion",
+       "feedback": "Digestion is how humans and animals break down food. Plants make their own food from sunlight using photosynthesis.",
+       "feedback_native": "पाचन (Digestion) खाना पचाने की क्रिया है। पौधे धूप से खाना प्रकाश संश्लेषण (Photosynthesis) से बनाते हैं।"
+      },
+      {
+       "code": "confused_evaporation",
+       "forms": [
+        "evaporation",
+        "vaashpikaran",
+        "वाष्पीकरण",
+        "ಆವಿಯಾಗುವಿಕೆ",
+        "ஆவியாதல்"
+       ],
+       "label": "Confused Photosynthesis with Evaporation",
+       "feedback": "Evaporation turns liquid water into vapour. Plants create food using sunlight, water, and air through photosynthesis.",
+       "feedback_native": "वाष्पीकरण में पानी भाप बनता है। पौधे धूप, पानी और हवा से खाना प्रकाश संश्लेषण द्वारा बनाते हैं।"
+      }
+     ]
     },
     {
      "id": "q3",
+     "pack": "core",
+     "topic": "Math",
+     "difficulty": "Easy",
      "text": "Aadha aur aadha milakar kitna hota hai?",
+     "speak_native": "आधा और आधा मिलाकर कितना होता है?",
+     "speak_phonetic": "Aadha aur aadha milaakar kitna hota hai?",
      "hint": "1/2 + 1/2",
+     "sample_phrases": [
+      "ek poora",
+      "एक",
+      "one",
+      "1"
+     ],
      "accepted": [
       "1",
       "ek",
@@ -55,7 +154,344 @@
       "1",
       "2"
      ],
-     "explanation": "Do aadhe milkar ek poora banta hai."
+     "explanation": "Do aadhe milkar ek poora banta hai.",
+     "explanation_native": "दो आधे मिलकर एक पूरा बनता है।",
+     "misconceptions": [
+      {
+       "code": "added_denominators",
+       "forms": [
+        "1/4",
+        "one fourth",
+        "one quarter",
+        "ek chauthai",
+        "चौथाई"
+       ],
+       "label": "Think 1/2 + 1/2 = 1/4 (multiplied/added denominators)",
+       "feedback": "Careful! When adding fractions with the same bottom number, never add or multiply the bottom numbers. Two halves make 1 whole.",
+       "feedback_native": "ध्यान दें! समान हर वाले भिन्न जोड़ते समय नीचे की संख्या नहीं जोड़ते। दो आधे मिलकर 1 पूरा बनते हैं।"
+      },
+      {
+       "code": "ignored_denominators",
+       "forms": [
+        "2",
+        "do",
+        "two",
+        "दो",
+        "eradu",
+        "ಎರಡು",
+        "irandu",
+        "rendu",
+        "இரண்டு"
+       ],
+       "label": "Added numerators and ignored halves (1/2 + 1/2 = 2)",
+       "feedback": "You added 1 + 1 = 2, but each piece is only half! Two half-rotis join to make 1 whole.",
+       "feedback_native": "आपने 1 + 1 = 2 जोड़ दिया, पर ये आधे हिस्से हैं। दो आधे मिलकर 1 पूरा बनते हैं।"
+      }
+     ]
+    },
+    {
+     "id": "q4",
+     "pack": "extended",
+     "topic": "Math",
+     "difficulty": "Medium",
+     "text": "Ek hafte mein kitne din hote hain?",
+     "speak_native": "एक हफ्ते में कितने दिन होते हैं?",
+     "speak_phonetic": "Ek hafte mein kitne din hote hain?",
+     "hint": "Days in 1 week",
+     "sample_phrases": [
+      "saat din",
+      "सात",
+      "seven",
+      "7"
+     ],
+     "accepted": [
+      "7",
+      "saat",
+      "seven",
+      "सात"
+     ],
+     "options": [
+      "5",
+      "7",
+      "10"
+     ],
+     "explanation": "Somwar se Raviwar tak ek hafte mein 7 din hote hain.",
+     "explanation_native": "सोमवार से रविवार तक एक हफ्ते में 7 दिन होते हैं।",
+     "misconceptions": [
+      {
+       "code": "school_days_only",
+       "forms": [
+        "5",
+        "paanch",
+        "panch",
+        "five",
+        "पाँच",
+        "aidu",
+        "ಐದು",
+        "aindhu",
+        "ஐந்து"
+       ],
+       "label": "Counted only 5 weekday/school days in a week",
+       "feedback": "5 days are only Monday to Friday (school days). Remember to include Saturday and Sunday — 7 days in a week!",
+       "feedback_native": "5 days are only Monday to Friday (school days). Remember to include Saturday and Sunday — 7 days in a week!"
+      },
+      {
+       "code": "round_ten_days",
+       "forms": [
+        "10",
+        "das",
+        "ten",
+        "दस",
+        "hattu",
+        "ಹತ್ತು",
+        "patthu",
+        "பத்து"
+       ],
+       "label": "Guessed 10 days in a week",
+       "feedback": "A week has 7 days from Monday to Sunday, not 10.",
+       "feedback_native": "A week has 7 days from Monday to Sunday, not 10."
+      }
+     ]
+    },
+    {
+     "id": "q5",
+     "pack": "extended",
+     "topic": "India & GK",
+     "difficulty": "Easy",
+     "text": "Bharat ka rashtriya pakshi kaun sa hai?",
+     "speak_native": "भारत का राष्ट्रीय पक्षी कौन सा है?",
+     "speak_phonetic": "Bhaarat ka raashtriya pakshi kaun sa hai?",
+     "hint": "National bird of India",
+     "sample_phrases": [
+      "mor hai",
+      "मोर",
+      "peacock"
+     ],
+     "accepted": [
+      "mor",
+      "peacock",
+      "मोर",
+      "mayur",
+      "मयूर"
+     ],
+     "options": [
+      "Mor (Peacock)",
+      "Kabootar (Pigeon)",
+      "Tota (Parrot)"
+     ],
+     "explanation": "Mor (Peacock) Bharat ka rashtriya pakshi hai.",
+     "explanation_native": "मोर भारत का राष्ट्रीय पक्षी है।",
+     "misconceptions": [
+      {
+       "code": "confused_pigeon",
+       "forms": [
+        "pigeon",
+        "kabootar",
+        "paarivaala",
+        "ಪಾರಿವಾಳ",
+        "pura",
+        "புறா"
+       ],
+       "label": "Confused National Bird with Pigeon",
+       "feedback": "Pigeons are symbols of peace, while India's national bird is the Peacock.",
+       "feedback_native": "Pigeons are symbols of peace, while India's national bird is the Peacock."
+      },
+      {
+       "code": "confused_parrot",
+       "forms": [
+        "parrot",
+        "tota",
+        "gili",
+        "ಗಿಳಿ",
+        "kili",
+        "கிளி"
+       ],
+       "label": "Confused National Bird with Parrot",
+       "feedback": "Parrots are popular pet birds, whereas India's national bird is the Peacock.",
+       "feedback_native": "Parrots are popular pet birds, whereas India's national bird is the Peacock."
+      }
+     ]
+    },
+    {
+     "id": "q6",
+     "pack": "extended",
+     "topic": "Science",
+     "difficulty": "Medium",
+     "text": "Paani kitne degree Celsius par ubalta hai?",
+     "speak_native": "पानी कितने डिग्री सेल्सियस पर उबलता है?",
+     "speak_phonetic": "Paani kitne degree Celsius par ubalta hai?",
+     "hint": "Boiling point of water",
+     "sample_phrases": [
+      "sau degree",
+      "100",
+      "hundred",
+      "सौ"
+     ],
+     "accepted": [
+      "100",
+      "sau",
+      "hundred",
+      "सौ"
+     ],
+     "options": [
+      "50°C",
+      "100°C",
+      "200°C"
+     ],
+     "explanation": "Saaf paani 100°C par ubalne lagta hai.",
+     "explanation_native": "साफ पानी 100 डिग्री सेल्सियस पर उबलने लगता है।",
+     "misconceptions": [
+      {
+       "code": "boiling_50c",
+       "forms": [
+        "50",
+        "50°c",
+        "pachaas",
+        "fifty",
+        "aivattu",
+        "ಐವತ್ತು",
+        "aimbadhu",
+        "ஐம்பது"
+       ],
+       "label": "Think water boils at 50°C",
+       "feedback": "At 50°C water is hot to touch, not boiling yet. Pure water boils at 100°C.",
+       "feedback_native": "At 50°C water is hot to touch, not boiling yet. Pure water boils at 100°C."
+      },
+      {
+       "code": "boiling_200c",
+       "forms": [
+        "200",
+        "200°c",
+        "do sau",
+        "two hundred",
+        "innooru",
+        "ಇನ್ನೂರು",
+        "irunooru",
+        "இருநூறு"
+       ],
+       "label": "Overestimated boiling point as 200°C",
+       "feedback": "200°C is oven baking heat! Water boils much earlier, at 100°C.",
+       "feedback_native": "200°C is oven baking heat! Water boils much earlier, at 100°C."
+      }
+     ]
+    },
+    {
+     "id": "q7",
+     "pack": "extended",
+     "topic": "India & GK",
+     "difficulty": "Easy",
+     "text": "Tirange ke sabse upar kaun sa rang hota hai?",
+     "speak_native": "तिरंगे के सबसे ऊपर कौन सा रंग होता है?",
+     "speak_phonetic": "Tirange ke sabse oopar kaun sa rang hota hai?",
+     "hint": "Top colour of the Indian flag",
+     "sample_phrases": [
+      "kesariya",
+      "saffron",
+      "केसरिया",
+      "orange"
+     ],
+     "accepted": [
+      "kesariya",
+      "saffron",
+      "orange",
+      "केसरिया",
+      "bhagwa"
+     ],
+     "options": [
+      "Kesariya (Saffron)",
+      "Safed (White)",
+      "Hara (Green)"
+     ],
+     "explanation": "Bharat ke tirange mein sabse upar kesariya (saffron) rang hota hai.",
+     "explanation_native": "भारत के तिरंगे में सबसे ऊपर केसरिया रंग होता है।",
+     "misconceptions": [
+      {
+       "code": "flag_middle_white",
+       "forms": [
+        "safed",
+        "white",
+        "सफेद"
+       ],
+       "label": "Placed middle band (White) at the top of Tiranga",
+       "feedback": "White is in the middle with the Ashoka Chakra. Saffron (Kesariya) is at the top.",
+       "feedback_native": "White is in the middle with the Ashoka Chakra. Saffron (Kesariya) is at the top."
+      },
+      {
+       "code": "flag_bottom_green",
+       "forms": [
+        "hara",
+        "green",
+        "हरा"
+       ],
+       "label": "Swapped bottom band (Green) with top band (Saffron)",
+       "feedback": "Green is at the bottom of the Tiranga. Saffron (Kesariya) is at the top.",
+       "feedback_native": "Green is at the bottom of the Tiranga. Saffron (Kesariya) is at the top."
+      }
+     ]
+    },
+    {
+     "id": "q8",
+     "pack": "extended",
+     "topic": "Math",
+     "difficulty": "Medium",
+     "text": "Agar 12 toffee 3 doston mein barabar baantein, toh har ek ko kitni milengi?",
+     "speak_native": "अगर 12 टॉफी 3 दोस्तों में बराबर बांटें, तो हर एक को कितनी मिलेंगी?",
+     "speak_phonetic": "Agar 12 toffee 3 doston mein baraabar baantein, toh har ek ko kitni milengi?",
+     "hint": "12 ÷ 3",
+     "sample_phrases": [
+      "chaar toffee",
+      "चार",
+      "four",
+      "4"
+     ],
+     "accepted": [
+      "4",
+      "chaar",
+      "char",
+      "four",
+      "चार"
+     ],
+     "options": [
+      "3",
+      "4",
+      "6"
+     ],
+     "explanation": "12 ko 3 se bhaag dene par 4 aata hai.",
+     "explanation_native": "12 को 3 से भाग देने पर 4 आता है।",
+     "misconceptions": [
+      {
+       "code": "repeated_divisor",
+       "forms": [
+        "3",
+        "teen",
+        "three",
+        "तीन",
+        "mooru",
+        "ಮೂರು",
+        "moondru",
+        "மூன்று"
+       ],
+       "label": "Repeated the divisor (12 ÷ 3 = 3)",
+       "feedback": "3 is the number of friends sharing, not how many each gets. Check 3 × 4 = 12, so each gets 4!",
+       "feedback_native": "3 is the number of friends sharing, not how many each gets. Check 3 × 4 = 12, so each gets 4!"
+      },
+      {
+       "code": "divided_by_two",
+       "forms": [
+        "6",
+        "chhah",
+        "chhe",
+        "six",
+        "छह",
+        "aaru",
+        "ಆறு",
+        "ஆறு"
+       ],
+       "label": "Divided by 2 instead of 3 (12 ÷ 3 = 6)",
+       "feedback": "6 each would be sharing among 2 friends (12 ÷ 2 = 6). Among 3 friends, each gets 4.",
+       "feedback_native": "6 each would be sharing among 2 friends (12 ÷ 2 = 6). Among 3 friends, each gets 4."
+      }
+     ]
     }
    ]
   },
@@ -64,14 +500,28 @@
    "name": "ಕನ್ನಡ",
    "english": "Kannada",
    "speech_code": "kn-IN",
+   "greeting": "ನಮಸ್ಕಾರ! ನಿಮ್ಮ ಉತ್ತರವನ್ನು ಜೋರಾಗಿ ಹೇಳಿ.",
+   "greeting_phonetic": "Namaskaara! Nimma uttaravannu joraagi heli.",
    "questions": [
     {
      "id": "q1",
+     "pack": "core",
+     "topic": "Math",
+     "difficulty": "Easy",
      "text": "5 mattu 3 sertisidare eshtu?",
+     "speak_native": "5 ಮತ್ತು 3 ಸೇರಿಸಿದರೆ ಎಷ್ಟು?",
+     "speak_phonetic": "Aidu matthu mooru serisidare eshtu?",
      "hint": "5 + 3",
+     "sample_phrases": [
+      "uttara yentu",
+      "ಎಂಟು",
+      "eight",
+      "8"
+     ],
      "accepted": [
       "8",
       "yentu",
+      "entu",
       "eight",
       "ಎಂಟು"
      ],
@@ -80,27 +530,114 @@
       "8",
       "9"
      ],
-     "explanation": "5 ge 3 serisi: 6, 7, 8. Uttara 8."
+     "explanation": "5 ge 3 serisi: 6, 7, 8. Uttara 8.",
+     "explanation_native": "5 ಕ್ಕೆ 3 ಸೇರಿಸಿ: 6, 7, 8. ಉತ್ತರ 8.",
+     "misconceptions": [
+      {
+       "code": "counted_start_twice",
+       "forms": [
+        "9",
+        "nau",
+        "nine",
+        "नौ",
+        "ombattu",
+        "yombattu",
+        "ಒಂಬತ್ತು",
+        "onbadhu",
+        "ஒன்பது"
+       ],
+       "label": "Counted the starting number twice (5 + 3 = 9)",
+       "feedback": "You counted the 5 twice. Keep 5 in your head and count up 3 steps: 6, 7, 8.",
+       "feedback_native": "ನೀವು 5 ಅನ್ನು ಎರಡು ಬಾರಿ ಎಣಿಸಿದ್ದೀರಿ. 5 ರಿಂದ ಮುಂದೆ 3 ಹೆಜ್ಜೆ ಎಣಿಸಿ: 6, 7, 8."
+      },
+      {
+       "code": "added_only_one",
+       "forms": [
+        "6",
+        "chhah",
+        "chhe",
+        "six",
+        "छह",
+        "aaru",
+        "ಆறு",
+        "ஆறு"
+       ],
+       "label": "Added only 1 instead of 3 (5 + 3 = 6)",
+       "feedback": "You only moved 1 step forward from 5 (5 + 1 = 6). Move 3 full steps: 6, 7, 8.",
+       "feedback_native": "ನೀವು 5 ರಿಂದ ಕೇವಲ 1 ಹೆಜ್ಜೆ ಮುಂದೆ ಎಣಿಸಿದ್ದೀರಿ. 3 ಹೆಜ್ಜೆ ಎಣಿಸಿ: 6, 7, 8."
+      }
+     ]
     },
     {
      "id": "q2",
+     "pack": "core",
+     "topic": "Science",
+     "difficulty": "Easy",
      "text": "Gidagalu aahara hege tayaaru madutte?",
+     "speak_native": "ಗಿಡಗಳು ಆಹಾರ ಹೇಗೆ ತಯಾರು ಮಾಡುತ್ತವೆ?",
+     "speak_phonetic": "Gidagalu aahaara hege tayaaru maaduttave?",
      "hint": "How do plants make food?",
+     "sample_phrases": [
+      "photosynthesis",
+      "ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆ",
+      "ಸಂಶ್ಲೇಷಣೆ"
+     ],
      "accepted": [
       "photosynthesis",
-      "ಸಂಶ್ಲೇಷಣೆ"
+      "ಸಂಶ್ಲೇಷಣೆ",
+      "ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆ"
      ],
      "options": [
       "Photosynthesis",
       "Digestion",
       "Evaporation"
      ],
-     "explanation": "Gidagalu belaku, neeru, gaali upayogisi aahara tayaaru madutte. Idu photosynthesis."
+     "explanation": "Gidagalu belaku, neeru, gaali upayogisi aahara tayaaru madutte. Idu photosynthesis.",
+     "explanation_native": "ಗಿಡಗಳು ಬೆಳಕು, ನೀರು, ಗಾಳಿ ಉಪಯೋಗಿಸಿ ಆಹಾರ ತಯಾರು ಮಾಡುತ್ತವೆ. ಇದು ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆ.",
+     "misconceptions": [
+      {
+       "code": "confused_digestion",
+       "forms": [
+        "digestion",
+        "pachan",
+        "पाचन",
+        "ಜೀರ್ಣಕ್ರಿಯೆ",
+        "செரிமானம்"
+       ],
+       "label": "Confused plant food-making with Digestion",
+       "feedback": "Digestion is how humans and animals break down food. Plants make their own food from sunlight using photosynthesis.",
+       "feedback_native": "ಜೀರ್ಣಕ್ರಿಯೆ ಎಂದರೆ ಆಹಾರವನ್ನು ಜೀರ್ಣಿಸಿಕೊಳ್ಳುವುದು. ಸಸ್ಯಗಳು ಬೆಳಕಿನಿಂದ ಆಹಾರ ತಯಾರಿಸುವುದು ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆ."
+      },
+      {
+       "code": "confused_evaporation",
+       "forms": [
+        "evaporation",
+        "vaashpikaran",
+        "वाष्पीकरण",
+        "ಆವಿಯಾಗುವಿಕೆ",
+        "ஆவியாதல்"
+       ],
+       "label": "Confused Photosynthesis with Evaporation",
+       "feedback": "Evaporation turns liquid water into vapour. Plants create food using sunlight, water, and air through photosynthesis.",
+       "feedback_native": "ಆವಿಯಾಗುವಿಕೆ ಎಂದರೆ ನೀರು ಆವಿಯಾಗುವುದು. ಸಸ್ಯಗಳು ಆಹಾರ ತಯಾರಿಸುವುದು ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆಯಿಂದ."
+      }
+     ]
     },
     {
      "id": "q3",
+     "pack": "core",
+     "topic": "Math",
+     "difficulty": "Easy",
      "text": "Ardha mattu ardha sertisidare eshtu?",
+     "speak_native": "ಅರ್ಧ ಮತ್ತು ಅರ್ಧ ಸೇರಿಸಿದರೆ ಎಷ್ಟು?",
+     "speak_phonetic": "Ardha matthu ardha serisidare eshtu?",
      "hint": "1/2 + 1/2",
+     "sample_phrases": [
+      "ondu",
+      "ಒಂದು",
+      "one",
+      "1"
+     ],
      "accepted": [
       "1",
       "ondu",
@@ -112,7 +649,340 @@
       "1",
       "2"
      ],
-     "explanation": "Eradu ardha sertare ondu poorna."
+     "explanation": "Eradu ardha sertare ondu poorna.",
+     "explanation_native": "ಎರಡು ಅರ್ಧ ಸೇರಿದರೆ ಒಂದು ಪೂರ್ಣ.",
+     "misconceptions": [
+      {
+       "code": "added_denominators",
+       "forms": [
+        "1/4",
+        "one fourth",
+        "one quarter",
+        "ek chauthai",
+        "चौथाई"
+       ],
+       "label": "Think 1/2 + 1/2 = 1/4 (multiplied/added denominators)",
+       "feedback": "Careful! When adding fractions with the same bottom number, never add or multiply the bottom numbers. Two halves make 1 whole.",
+       "feedback_native": "ಗಮನಿಸಿ! ಒಂದೇ ಛೇದವಿರುವ ಭಿನ್ನರಾಶಿಗಳನ್ನು ಕೂಡಿಸುವಾಗ ಕೆಳಗಿನ ಸಂಖ್ಯೆಯನ್ನು ಗುಣಿಸಬೇಡಿ. ಎರಡು ಅರ್ಧಗಳು 1 ಪೂರ್ಣವಾಗುತ್ತವೆ."
+      },
+      {
+       "code": "ignored_denominators",
+       "forms": [
+        "2",
+        "do",
+        "two",
+        "दो",
+        "eradu",
+        "ಎರಡು",
+        "irandu",
+        "rendu",
+        "இரண்டு"
+       ],
+       "label": "Added numerators and ignored halves (1/2 + 1/2 = 2)",
+       "feedback": "You added 1 + 1 = 2, but each piece is only half! Two half-rotis join to make 1 whole.",
+       "feedback_native": "ನೀವು 1 + 1 = 2 ಎಂದು ಕೂಡಿಸಿದ್ದೀರಿ, ಆದರೆ ಇವು ಅರ್ಧ ಭಾಗಗಳು. ಎರಡು ಅರ್ಧಗಳು ಸೇರಿ 1 ಪೂರ್ಣವಾಗುತ್ತದೆ."
+      }
+     ]
+    },
+    {
+     "id": "q4",
+     "pack": "extended",
+     "topic": "Math",
+     "difficulty": "Medium",
+     "text": "Ondu vaaradalli eshtu dinagalu iruttave?",
+     "speak_native": "ಒಂದು ವಾರದಲ್ಲಿ ಎಷ್ಟು ದಿನಗಳು ಇರುತ್ತವೆ?",
+     "speak_phonetic": "Ondu vaaradalli eshtu dinagalu iruttave?",
+     "hint": "Days in 1 week",
+     "sample_phrases": [
+      "yelu dina",
+      "ಏಳು",
+      "seven",
+      "7"
+     ],
+     "accepted": [
+      "7",
+      "yelu",
+      "elu",
+      "seven",
+      "ಏಳು"
+     ],
+     "options": [
+      "5",
+      "7",
+      "10"
+     ],
+     "explanation": "Somavaaradinda Bhanuvaarada varege ondu vaaradalli 7 dinagalu iruttave.",
+     "explanation_native": "ಸೋಮವಾರದಿಂದ ಭಾನುವಾರದವರೆಗೆ ಒಂದು ವಾರದಲ್ಲಿ 7 ದಿನಗಳು ಇರುತ್ತವೆ.",
+     "misconceptions": [
+      {
+       "code": "school_days_only",
+       "forms": [
+        "5",
+        "paanch",
+        "panch",
+        "five",
+        "पाँच",
+        "aidu",
+        "ಐದು",
+        "aindhu",
+        "ஐந்து"
+       ],
+       "label": "Counted only 5 weekday/school days in a week",
+       "feedback": "5 days are only Monday to Friday (school days). Remember to include Saturday and Sunday — 7 days in a week!",
+       "feedback_native": "5 days are only Monday to Friday (school days). Remember to include Saturday and Sunday — 7 days in a week!"
+      },
+      {
+       "code": "round_ten_days",
+       "forms": [
+        "10",
+        "das",
+        "ten",
+        "दस",
+        "hattu",
+        "ಹತ್ತು",
+        "patthu",
+        "பத்து"
+       ],
+       "label": "Guessed 10 days in a week",
+       "feedback": "A week has 7 days from Monday to Sunday, not 10.",
+       "feedback_native": "A week has 7 days from Monday to Sunday, not 10."
+      }
+     ]
+    },
+    {
+     "id": "q5",
+     "pack": "extended",
+     "topic": "India & GK",
+     "difficulty": "Easy",
+     "text": "Bharathada rashtriya pakshi yaavudu?",
+     "speak_native": "ಭಾರತದ ರಾಷ್ಟ್ರೀಯ ಪಕ್ಷಿ ಯಾವುದು?",
+     "speak_phonetic": "Bhaaratada raashtriya pakshi yaavudu?",
+     "hint": "National bird of India",
+     "sample_phrases": [
+      "navilu",
+      "ನವಿಲು",
+      "peacock"
+     ],
+     "accepted": [
+      "navilu",
+      "peacock",
+      "ನವಿಲು"
+     ],
+     "options": [
+      "Navilu (Peacock)",
+      "Paarivaala (Pigeon)",
+      "Gili (Parrot)"
+     ],
+     "explanation": "Navilu (Peacock) Bharathada rashtriya pakshi.",
+     "explanation_native": "ನವಿಲು ಭಾರತದ ರಾಷ್ಟ್ರೀಯ ಪಕ್ಷಿ.",
+     "misconceptions": [
+      {
+       "code": "confused_pigeon",
+       "forms": [
+        "pigeon",
+        "kabootar",
+        "paarivaala",
+        "ಪಾರಿವಾಳ",
+        "pura",
+        "புறா"
+       ],
+       "label": "Confused National Bird with Pigeon",
+       "feedback": "Pigeons are symbols of peace, while India's national bird is the Peacock.",
+       "feedback_native": "Pigeons are symbols of peace, while India's national bird is the Peacock."
+      },
+      {
+       "code": "confused_parrot",
+       "forms": [
+        "parrot",
+        "tota",
+        "gili",
+        "ಗಿಳಿ",
+        "kili",
+        "கிளி"
+       ],
+       "label": "Confused National Bird with Parrot",
+       "feedback": "Parrots are popular pet birds, whereas India's national bird is the Peacock.",
+       "feedback_native": "Parrots are popular pet birds, whereas India's national bird is the Peacock."
+      }
+     ]
+    },
+    {
+     "id": "q6",
+     "pack": "extended",
+     "topic": "Science",
+     "difficulty": "Medium",
+     "text": "Neeru eshtu degree Celsius nalli kudiyuttade?",
+     "speak_native": "ನೀರು ಎಷ್ಟು ಡಿಗ್ರಿ ಸೆಲ್ಸಿಯಸ್‌ನಲ್ಲಿ ಕುದಿಯುತ್ತದೆ?",
+     "speak_phonetic": "Neeru eshtu degree Celsius nalli kudiyuttade?",
+     "hint": "Boiling point of water",
+     "sample_phrases": [
+      "nooru degree",
+      "100",
+      "hundred",
+      "ನೂರು"
+     ],
+     "accepted": [
+      "100",
+      "nooru",
+      "hundred",
+      "ನೂರು"
+     ],
+     "options": [
+      "50°C",
+      "100°C",
+      "200°C"
+     ],
+     "explanation": "Shuddha neeru 100°C nalli kudiyuttade.",
+     "explanation_native": "ಶುದ್ಧ ನೀರು 100 ಡಿಗ್ರಿ ಸೆಲ್ಸಿಯಸ್‌ನಲ್ಲಿ ಕುದಿಯುತ್ತದೆ.",
+     "misconceptions": [
+      {
+       "code": "boiling_50c",
+       "forms": [
+        "50",
+        "50°c",
+        "pachaas",
+        "fifty",
+        "aivattu",
+        "ಐವತ್ತು",
+        "aimbadhu",
+        "ஐம்பது"
+       ],
+       "label": "Think water boils at 50°C",
+       "feedback": "At 50°C water is hot to touch, not boiling yet. Pure water boils at 100°C.",
+       "feedback_native": "At 50°C water is hot to touch, not boiling yet. Pure water boils at 100°C."
+      },
+      {
+       "code": "boiling_200c",
+       "forms": [
+        "200",
+        "200°c",
+        "do sau",
+        "two hundred",
+        "innooru",
+        "ಇನ್ನೂರು",
+        "irunooru",
+        "இருநூறு"
+       ],
+       "label": "Overestimated boiling point as 200°C",
+       "feedback": "200°C is oven baking heat! Water boils much earlier, at 100°C.",
+       "feedback_native": "200°C is oven baking heat! Water boils much earlier, at 100°C."
+      }
+     ]
+    },
+    {
+     "id": "q7",
+     "pack": "extended",
+     "topic": "India & GK",
+     "difficulty": "Easy",
+     "text": "Karnatakada rajadhani yaavudu?",
+     "speak_native": "ಕರ್ನಾಟಕದ ರಾಜಧಾನಿ ಯಾವುದು?",
+     "speak_phonetic": "Karnaatakada raajadhaani yaavudu?",
+     "hint": "Capital of Karnataka",
+     "sample_phrases": [
+      "bengaluru",
+      "ಬೆಂಗಳೂರು",
+      "bangalore"
+     ],
+     "accepted": [
+      "bengaluru",
+      "bangalore",
+      "ಬೆಂಗಳೂರು"
+     ],
+     "options": [
+      "Bengaluru",
+      "Mysuru",
+      "Hubballi"
+     ],
+     "explanation": "Bengaluru Karnatakada rajadhani nagara.",
+     "explanation_native": "ಬೆಂಗಳೂರು ಕರ್ನಾಟಕದ ರಾಜಧಾನಿ ನಗರ.",
+     "misconceptions": [
+      {
+       "code": "capital_mysuru",
+       "forms": [
+        "mysuru",
+        "mysore",
+        "ಮೈಸೂರು"
+       ],
+       "label": "Confused cultural capital (Mysuru) with state capital",
+       "feedback": "Mysuru is Karnataka's cultural city, while Bengaluru is the state capital.",
+       "feedback_native": "Mysuru is Karnataka's cultural city, while Bengaluru is the state capital."
+      },
+      {
+       "code": "capital_hubballi",
+       "forms": [
+        "hubballi",
+        "hubli",
+        "ಹುಬ್ಬಳ್ಳಿ"
+       ],
+       "label": "Named Hubballi instead of Bengaluru",
+       "feedback": "Hubballi is a major city in North Karnataka, while Bengaluru is the state capital.",
+       "feedback_native": "Hubballi is a major city in North Karnataka, while Bengaluru is the state capital."
+      }
+     ]
+    },
+    {
+     "id": "q8",
+     "pack": "extended",
+     "topic": "Math",
+     "difficulty": "Medium",
+     "text": "12 chockletannu 3 geleyarige samanagi hanchidare, obbarige eshtu siguttade?",
+     "speak_native": "12 ಚಾಕೊಲೇಟ್‌ಗಳನ್ನು 3 ಗೆಳೆಯರಿಗೆ ಸಮನಾಗಿ ಹಂಚಿದರೆ, ಒಬ್ಬರಿಗೆ ಎಷ್ಟು ಸಿಗುತ್ತದೆ?",
+     "speak_phonetic": "12 chocolate galannu 3 geleyarige samaanaagi hanchidare, obbarige eshtu siguttade?",
+     "hint": "12 ÷ 3",
+     "sample_phrases": [
+      "naalku",
+      "ನಾಲ್ಕು",
+      "four",
+      "4"
+     ],
+     "accepted": [
+      "4",
+      "naalku",
+      "nalku",
+      "four",
+      "ನಾಲ್ಕು"
+     ],
+     "options": [
+      "3",
+      "4",
+      "6"
+     ],
+     "explanation": "12 annu 3 rinda bhagisidare 4 baruttade.",
+     "explanation_native": "12 ಅನ್ನು 3 ರಿಂದ ಭಾಗಿಸಿದರೆ 4 ಬರುತ್ತದೆ.",
+     "misconceptions": [
+      {
+       "code": "repeated_divisor",
+       "forms": [
+        "3",
+        "teen",
+        "three",
+        "तीन",
+        "mooru",
+        "ಮೂರು",
+        "moondru",
+        "மூன்று"
+       ],
+       "label": "Repeated the divisor (12 ÷ 3 = 3)",
+       "feedback": "3 is the number of friends sharing, not how many each gets. Check 3 × 4 = 12, so each gets 4!",
+       "feedback_native": "3 is the number of friends sharing, not how many each gets. Check 3 × 4 = 12, so each gets 4!"
+      },
+      {
+       "code": "divided_by_two",
+       "forms": [
+        "6",
+        "chhah",
+        "chhe",
+        "six",
+        "छह",
+        "aaru",
+        "ಆறு",
+        "ஆறு"
+       ],
+       "label": "Divided by 2 instead of 3 (12 ÷ 3 = 6)",
+       "feedback": "6 each would be sharing among 2 friends (12 ÷ 2 = 6). Among 3 friends, each gets 4.",
+       "feedback_native": "6 each would be sharing among 2 friends (12 ÷ 2 = 6). Among 3 friends, each gets 4."
+      }
+     ]
     }
    ]
   },
@@ -121,11 +991,24 @@
    "name": "தமிழ்",
    "english": "Tamil",
    "speech_code": "ta-IN",
+   "greeting": "வணக்கம்! உங்கள் பதிலை சத்தமாக சொல்லுங்கள்.",
+   "greeting_phonetic": "Vanakkam! Ungal badhilai satthamaaga sollungal.",
    "questions": [
     {
      "id": "q1",
+     "pack": "core",
+     "topic": "Math",
+     "difficulty": "Easy",
      "text": "5 um 3 um serndha ennaa varum?",
+     "speak_native": "5 மற்றும் 3 சேர்ந்தால் என்ன வரும்?",
+     "speak_phonetic": "Aindhum moondrum serndhaal enna varum?",
      "hint": "5 + 3",
+     "sample_phrases": [
+      "vidai ettu",
+      "எட்டு",
+      "eight",
+      "8"
+     ],
      "accepted": [
       "8",
       "ettu",
@@ -137,12 +1020,57 @@
       "8",
       "9"
      ],
-     "explanation": "5 oda 3 serthaa: 6, 7, 8. Vidai 8."
+     "explanation": "5 oda 3 serthaa: 6, 7, 8. Vidai 8.",
+     "explanation_native": "5 உடன் 3 சேர்த்தால்: 6, 7, 8. விடை 8.",
+     "misconceptions": [
+      {
+       "code": "counted_start_twice",
+       "forms": [
+        "9",
+        "nau",
+        "nine",
+        "नौ",
+        "ombattu",
+        "yombattu",
+        "ಒಂಬತ್ತು",
+        "onbadhu",
+        "ஒன்பது"
+       ],
+       "label": "Counted the starting number twice (5 + 3 = 9)",
+       "feedback": "You counted the 5 twice. Keep 5 in your head and count up 3 steps: 6, 7, 8.",
+       "feedback_native": "நீங்கள் 5-ஐ இருமுறை எண்ணிவிட்டீர்கள். 5-க்குப் பிறகு 3 படிகள் எண்ணுங்கள்: 6, 7, 8."
+      },
+      {
+       "code": "added_only_one",
+       "forms": [
+        "6",
+        "chhah",
+        "chhe",
+        "six",
+        "छह",
+        "aaru",
+        "ಆறு",
+        "ஆறு"
+       ],
+       "label": "Added only 1 instead of 3 (5 + 3 = 6)",
+       "feedback": "You only moved 1 step forward from 5 (5 + 1 = 6). Move 3 full steps: 6, 7, 8.",
+       "feedback_native": "நீங்கள் 5-லிருந்து 1 படி மட்டுமே எண்ணியுள்ளீர்கள். 3 படிகள் எண்ணுங்கள்: 6, 7, 8."
+      }
+     ]
     },
     {
      "id": "q2",
+     "pack": "core",
+     "topic": "Science",
+     "difficulty": "Easy",
      "text": "Sediyal unavai eppadi thayaarikkum?",
+     "speak_native": "செடிகள் உணவை எப்படி தயாரிக்கும்?",
+     "speak_phonetic": "Sedigal unavai eppadi thayaarikkum?",
      "hint": "How do plants make food?",
+     "sample_phrases": [
+      "photosynthesis",
+      "ஒளிச்சேர்க்கை"
+     ],
      "accepted": [
       "photosynthesis",
       "ஒளிச்சேர்க்கை"
@@ -152,12 +1080,52 @@
       "Digestion",
       "Evaporation"
      ],
-     "explanation": "Sediyal velicham, thanni, kaatru vechu unavu seiyum. Idhu photosynthesis."
+     "explanation": "Sediyal velicham, thanni, kaatru vechu unavu seiyum. Idhu photosynthesis.",
+     "explanation_native": "செடிகள் வெளிச்சம், தண்ணீர், காற்று வைத்து உணவு செய்யும். இது ஒளிச்சேர்க்கை.",
+     "misconceptions": [
+      {
+       "code": "confused_digestion",
+       "forms": [
+        "digestion",
+        "pachan",
+        "पाचन",
+        "ಜೀರ್ಣಕ್ರಿಯೆ",
+        "செரிமானம்"
+       ],
+       "label": "Confused plant food-making with Digestion",
+       "feedback": "Digestion is how humans and animals break down food. Plants make their own food from sunlight using photosynthesis.",
+       "feedback_native": "செரிமானம் என்பது உணவைச் செரிப்பதாகும். செடிகள் சூரிய ஒளியில் உணவு தயாரிப்பது ஒளிச்சேர்க்கை."
+      },
+      {
+       "code": "confused_evaporation",
+       "forms": [
+        "evaporation",
+        "vaashpikaran",
+        "वाष्पीकरण",
+        "ಆವಿಯಾಗುವಿಕೆ",
+        "ஆவியாதல்"
+       ],
+       "label": "Confused Photosynthesis with Evaporation",
+       "feedback": "Evaporation turns liquid water into vapour. Plants create food using sunlight, water, and air through photosynthesis.",
+       "feedback_native": "ஆவியாதல் என்பது நீர் ஆவியாகும் நிகழ்வு. செடிகள் உணவு தயாரிப்பது ஒளிச்சேர்க்கை மூலம்."
+      }
+     ]
     },
     {
      "id": "q3",
+     "pack": "core",
+     "topic": "Math",
+     "difficulty": "Easy",
      "text": "Paadhi um paadhi um serndha ennaa?",
+     "speak_native": "பாதியும் பாதியும் சேர்ந்தால் என்ன?",
+     "speak_phonetic": "Paadhiyum paadhiyum serndhaal enna?",
      "hint": "1/2 + 1/2",
+     "sample_phrases": [
+      "ondru",
+      "ஒன்று",
+      "one",
+      "1"
+     ],
      "accepted": [
       "1",
       "ondru",
@@ -169,7 +1137,338 @@
       "1",
       "2"
      ],
-     "explanation": "Rendu paadhi serndhaa oru muzhu."
+     "explanation": "Rendu paadhi serndhaa oru muzhu.",
+     "explanation_native": "இரண்டு பாதி சேர்ந்தால் ஒரு முழு.",
+     "misconceptions": [
+      {
+       "code": "added_denominators",
+       "forms": [
+        "1/4",
+        "one fourth",
+        "one quarter",
+        "ek chauthai",
+        "चौथाई"
+       ],
+       "label": "Think 1/2 + 1/2 = 1/4 (multiplied/added denominators)",
+       "feedback": "Careful! When adding fractions with the same bottom number, never add or multiply the bottom numbers. Two halves make 1 whole.",
+       "feedback_native": "கவனிக்கவும்! ஒரே பகுதி உள்ள பின்னங்களைக் கூட்டும்போது கீழ் எண்ணை கூட்டவோ பெருக்கவோ கூடாது. இரண்டு பாதி சேர்ந்து 1 முழு ஆகும்."
+      },
+      {
+       "code": "ignored_denominators",
+       "forms": [
+        "2",
+        "do",
+        "two",
+        "दो",
+        "eradu",
+        "ಎರಡು",
+        "irandu",
+        "rendu",
+        "இரண்டு"
+       ],
+       "label": "Added numerators and ignored halves (1/2 + 1/2 = 2)",
+       "feedback": "You added 1 + 1 = 2, but each piece is only half! Two half-rotis join to make 1 whole.",
+       "feedback_native": "நீங்கள் 1 + 1 = 2 எனக் கூட்டியுள்ளீர்கள், ஆனால் இவை அரை பங்குகள். இரண்டு அரை சேர்ந்து 1 முழு ஆகும்."
+      }
+     ]
+    },
+    {
+     "id": "q4",
+     "pack": "extended",
+     "topic": "Math",
+     "difficulty": "Medium",
+     "text": "Oru vaaratthil etthanai naatkal ullana?",
+     "speak_native": "ஒரு வாரத்தில் எத்தனை நாட்கள் உள்ளன?",
+     "speak_phonetic": "Oru vaaratthil etthanai naatkal ullana?",
+     "hint": "Days in 1 week",
+     "sample_phrases": [
+      "ezhu naal",
+      "ஏழு",
+      "seven",
+      "7"
+     ],
+     "accepted": [
+      "7",
+      "ezhu",
+      "elu",
+      "seven",
+      "ஏழு"
+     ],
+     "options": [
+      "5",
+      "7",
+      "10"
+     ],
+     "explanation": "Thingal muthal Nyaayiru varai oru vaaratthil 7 naatkal ullana.",
+     "explanation_native": "திங்கள் முதல் ஞாயிறு வரை ஒரு வாரத்தில் 7 நாட்கள் உள்ளன.",
+     "misconceptions": [
+      {
+       "code": "school_days_only",
+       "forms": [
+        "5",
+        "paanch",
+        "panch",
+        "five",
+        "पाँच",
+        "aidu",
+        "ಐದು",
+        "aindhu",
+        "ஐந்து"
+       ],
+       "label": "Counted only 5 weekday/school days in a week",
+       "feedback": "5 days are only Monday to Friday (school days). Remember to include Saturday and Sunday — 7 days in a week!",
+       "feedback_native": "5 days are only Monday to Friday (school days). Remember to include Saturday and Sunday — 7 days in a week!"
+      },
+      {
+       "code": "round_ten_days",
+       "forms": [
+        "10",
+        "das",
+        "ten",
+        "दस",
+        "hattu",
+        "ಹತ್ತು",
+        "patthu",
+        "பத்து"
+       ],
+       "label": "Guessed 10 days in a week",
+       "feedback": "A week has 7 days from Monday to Sunday, not 10.",
+       "feedback_native": "A week has 7 days from Monday to Sunday, not 10."
+      }
+     ]
+    },
+    {
+     "id": "q5",
+     "pack": "extended",
+     "topic": "India & GK",
+     "difficulty": "Easy",
+     "text": "Indiyavin desiya paravai edhu?",
+     "speak_native": "இந்தியாவின் தேசியப் பறவை எது?",
+     "speak_phonetic": "Indiyavin desiya paravai edhu?",
+     "hint": "National bird of India",
+     "sample_phrases": [
+      "mayil",
+      "மயில்",
+      "peacock"
+     ],
+     "accepted": [
+      "mayil",
+      "peacock",
+      "மயில்"
+     ],
+     "options": [
+      "Mayil (Peacock)",
+      "Pura (Pigeon)",
+      "Kili (Parrot)"
+     ],
+     "explanation": "Mayil (Peacock) Indiyavin desiya paravai aagum.",
+     "explanation_native": "மயில் இந்தியாவின் தேசியப் பறவை ஆகும்.",
+     "misconceptions": [
+      {
+       "code": "confused_pigeon",
+       "forms": [
+        "pigeon",
+        "kabootar",
+        "paarivaala",
+        "ಪಾರಿವಾಳ",
+        "pura",
+        "புறா"
+       ],
+       "label": "Confused National Bird with Pigeon",
+       "feedback": "Pigeons are symbols of peace, while India's national bird is the Peacock.",
+       "feedback_native": "Pigeons are symbols of peace, while India's national bird is the Peacock."
+      },
+      {
+       "code": "confused_parrot",
+       "forms": [
+        "parrot",
+        "tota",
+        "gili",
+        "ಗಿಳಿ",
+        "kili",
+        "கிளி"
+       ],
+       "label": "Confused National Bird with Parrot",
+       "feedback": "Parrots are popular pet birds, whereas India's national bird is the Peacock.",
+       "feedback_native": "Parrots are popular pet birds, whereas India's national bird is the Peacock."
+      }
+     ]
+    },
+    {
+     "id": "q6",
+     "pack": "extended",
+     "topic": "Science",
+     "difficulty": "Medium",
+     "text": "Thanni etthanai degree Celsius-il kodhikkum?",
+     "speak_native": "தண்ணீர் எத்தனை டிகிரி செல்சியஸில் கொதிக்கும்?",
+     "speak_phonetic": "Thanneer etthanai degree Celsius-il kodhikkum?",
+     "hint": "Boiling point of water",
+     "sample_phrases": [
+      "nooru degree",
+      "100",
+      "hundred",
+      "நூறு"
+     ],
+     "accepted": [
+      "100",
+      "nooru",
+      "hundred",
+      "நூறு"
+     ],
+     "options": [
+      "50°C",
+      "100°C",
+      "200°C"
+     ],
+     "explanation": "Sutthamaana thanni 100°C-il kodhikkum.",
+     "explanation_native": "சுத்தமான தண்ணீர் 100 டிகிரி செல்சியஸில் கொதிக்கும்.",
+     "misconceptions": [
+      {
+       "code": "boiling_50c",
+       "forms": [
+        "50",
+        "50°c",
+        "pachaas",
+        "fifty",
+        "aivattu",
+        "ಐವತ್ತು",
+        "aimbadhu",
+        "ஐம்பது"
+       ],
+       "label": "Think water boils at 50°C",
+       "feedback": "At 50°C water is hot to touch, not boiling yet. Pure water boils at 100°C.",
+       "feedback_native": "At 50°C water is hot to touch, not boiling yet. Pure water boils at 100°C."
+      },
+      {
+       "code": "boiling_200c",
+       "forms": [
+        "200",
+        "200°c",
+        "do sau",
+        "two hundred",
+        "innooru",
+        "ಇನ್ನೂರು",
+        "irunooru",
+        "இருநூறு"
+       ],
+       "label": "Overestimated boiling point as 200°C",
+       "feedback": "200°C is oven baking heat! Water boils much earlier, at 100°C.",
+       "feedback_native": "200°C is oven baking heat! Water boils much earlier, at 100°C."
+      }
+     ]
+    },
+    {
+     "id": "q7",
+     "pack": "extended",
+     "topic": "India & GK",
+     "difficulty": "Easy",
+     "text": "Tamil Nattin thalainagaram edhu?",
+     "speak_native": "தமிழ்நாட்டின் தலைநகரம் எது?",
+     "speak_phonetic": "Tamil Naattin thalainagaram edhu?",
+     "hint": "Capital of Tamil Nadu",
+     "sample_phrases": [
+      "chennai",
+      "சென்னை"
+     ],
+     "accepted": [
+      "chennai",
+      "madras",
+      "சென்னை"
+     ],
+     "options": [
+      "Chennai",
+      "Madurai",
+      "Coimbatore"
+     ],
+     "explanation": "Chennai Tamil Nattin thalainagaram aagum.",
+     "explanation_native": "சென்னை தமிழ்நாட்டின் தலைநகரம் ஆகும்.",
+     "misconceptions": [
+      {
+       "code": "capital_madurai",
+       "forms": [
+        "madurai",
+        "மதுரை"
+       ],
+       "label": "Confused temple city (Madurai) with state capital",
+       "feedback": "Madurai is famous as the temple city, while Chennai is the state capital of Tamil Nadu.",
+       "feedback_native": "Madurai is famous as the temple city, while Chennai is the state capital of Tamil Nadu."
+      },
+      {
+       "code": "capital_coimbatore",
+       "forms": [
+        "coimbatore",
+        "kovai",
+        "கோயம்புத்தூர்"
+       ],
+       "label": "Named Coimbatore instead of Chennai",
+       "feedback": "Coimbatore is a major industrial city, while Chennai is the state capital of Tamil Nadu.",
+       "feedback_native": "Coimbatore is a major industrial city, while Chennai is the state capital of Tamil Nadu."
+      }
+     ]
+    },
+    {
+     "id": "q8",
+     "pack": "extended",
+     "topic": "Math",
+     "difficulty": "Medium",
+     "text": "12 mittaaiyai 3 nanbargalukku samamaaga pirithaal, oruvarukku etthanai kidaikkum?",
+     "speak_native": "12 மிட்டாய்களை 3 நண்பர்களுக்கு சமமாகப் பிரித்தால், ஒருவருக்கு எத்தனை கிடைக்கும்?",
+     "speak_phonetic": "12 mittaaiyai 3 nanbargalukku samamaaga pirithaal, oruvarukku etthanai kidaikkum?",
+     "hint": "12 ÷ 3",
+     "sample_phrases": [
+      "naangu",
+      "நான்கு",
+      "four",
+      "4"
+     ],
+     "accepted": [
+      "4",
+      "naangu",
+      "nanku",
+      "four",
+      "நான்கு"
+     ],
+     "options": [
+      "3",
+      "4",
+      "6"
+     ],
+     "explanation": "12-ai 3-aal vagutthaal 4 kidaikkum.",
+     "explanation_native": "12-ஐ 3-ஆல் வகுத்தால் 4 கிடைக்கும்.",
+     "misconceptions": [
+      {
+       "code": "repeated_divisor",
+       "forms": [
+        "3",
+        "teen",
+        "three",
+        "तीन",
+        "mooru",
+        "ಮೂರು",
+        "moondru",
+        "மூன்று"
+       ],
+       "label": "Repeated the divisor (12 ÷ 3 = 3)",
+       "feedback": "3 is the number of friends sharing, not how many each gets. Check 3 × 4 = 12, so each gets 4!",
+       "feedback_native": "3 is the number of friends sharing, not how many each gets. Check 3 × 4 = 12, so each gets 4!"
+      },
+      {
+       "code": "divided_by_two",
+       "forms": [
+        "6",
+        "chhah",
+        "chhe",
+        "six",
+        "छह",
+        "aaru",
+        "ಆறு",
+        "ஆறு"
+       ],
+       "label": "Divided by 2 instead of 3 (12 ÷ 3 = 6)",
+       "feedback": "6 each would be sharing among 2 friends (12 ÷ 2 = 6). Among 3 friends, each gets 4.",
+       "feedback_native": "6 each would be sharing among 2 friends (12 ÷ 2 = 6). Among 3 friends, each gets 4."
+      }
+     ]
     }
    ]
   },
@@ -178,11 +1477,23 @@
    "name": "English",
    "english": "English",
    "speech_code": "en-IN",
+   "greeting": "Hello! Tap the mic and speak your answer aloud.",
+   "greeting_phonetic": "Hello! Tap the mic and speak your answer aloud.",
    "questions": [
     {
      "id": "q1",
+     "pack": "core",
+     "topic": "Math",
+     "difficulty": "Easy",
      "text": "What is 5 plus 3?",
-     "hint": "Say your answer out loud",
+     "speak_native": "What is 5 plus 3?",
+     "speak_phonetic": "What is 5 plus 3?",
+     "hint": "Count up 3 steps from 5",
+     "sample_phrases": [
+      "the answer is eight",
+      "eight",
+      "8"
+     ],
      "accepted": [
       "8",
       "eight"
@@ -192,12 +1503,57 @@
       "8",
       "9"
      ],
-     "explanation": "Count up from 5: 6, 7, 8. The answer is 8."
+     "explanation": "Count up from 5: 6, 7, 8. The answer is 8.",
+     "explanation_native": "Count up from 5: 6, 7, 8. The answer is 8.",
+     "misconceptions": [
+      {
+       "code": "counted_start_twice",
+       "forms": [
+        "9",
+        "nau",
+        "nine",
+        "नौ",
+        "ombattu",
+        "yombattu",
+        "ಒಂಬತ್ತು",
+        "onbadhu",
+        "ஒன்பது"
+       ],
+       "label": "Counted the starting number twice (5 + 3 = 9)",
+       "feedback": "You counted the 5 twice. Keep 5 in your head and count up 3 steps: 6, 7, 8.",
+       "feedback_native": "You counted the 5 twice. Count up 3 steps from 5: 6, 7, 8."
+      },
+      {
+       "code": "added_only_one",
+       "forms": [
+        "6",
+        "chhah",
+        "chhe",
+        "six",
+        "छह",
+        "aaru",
+        "ಆறு",
+        "ஆறு"
+       ],
+       "label": "Added only 1 instead of 3 (5 + 3 = 6)",
+       "feedback": "You only moved 1 step forward from 5 (5 + 1 = 6). Move 3 full steps: 6, 7, 8.",
+       "feedback_native": "You only counted 1 step after 5. Count 3 full steps: 6, 7, 8."
+      }
+     ]
     },
     {
      "id": "q2",
+     "pack": "core",
+     "topic": "Science",
+     "difficulty": "Easy",
      "text": "Which process do plants use to make food from sunlight?",
-     "hint": "Say your answer out loud",
+     "speak_native": "Which process do plants use to make food from sunlight?",
+     "speak_phonetic": "Which process do plants use to make food from sunlight?",
+     "hint": "Starts with 'Photo...'",
+     "sample_phrases": [
+      "it is photosynthesis",
+      "photosynthesis"
+     ],
      "accepted": [
       "photosynthesis"
      ],
@@ -206,12 +1562,51 @@
       "Digestion",
       "Evaporation"
      ],
-     "explanation": "Plants use sunlight, water and air to make food. This is photosynthesis."
+     "explanation": "Plants use sunlight, water and air to make food. This is photosynthesis.",
+     "explanation_native": "Plants use sunlight, water and air to make food. This is photosynthesis.",
+     "misconceptions": [
+      {
+       "code": "confused_digestion",
+       "forms": [
+        "digestion",
+        "pachan",
+        "पाचन",
+        "ಜೀರ್ಣಕ್ರಿಯೆ",
+        "செரிமானம்"
+       ],
+       "label": "Confused plant food-making with Digestion",
+       "feedback": "Digestion is how humans and animals break down food. Plants make their own food from sunlight using photosynthesis.",
+       "feedback_native": "Digestion breaks down food inside animals. Plants make food from sunlight via photosynthesis."
+      },
+      {
+       "code": "confused_evaporation",
+       "forms": [
+        "evaporation",
+        "vaashpikaran",
+        "वाष्पीकरण",
+        "ಆವಿಯಾಗುವಿಕೆ",
+        "ஆவியாதல்"
+       ],
+       "label": "Confused Photosynthesis with Evaporation",
+       "feedback": "Evaporation turns liquid water into vapour. Plants create food using sunlight, water, and air through photosynthesis.",
+       "feedback_native": "Evaporation turns water into vapour. Plants make food through photosynthesis."
+      }
+     ]
     },
     {
      "id": "q3",
+     "pack": "core",
+     "topic": "Math",
+     "difficulty": "Easy",
      "text": "What is half plus half?",
-     "hint": "Say your answer out loud",
+     "speak_native": "What is half plus half?",
+     "speak_phonetic": "What is half plus half?",
+     "hint": "1/2 + 1/2",
+     "sample_phrases": [
+      "one whole",
+      "one",
+      "1"
+     ],
      "accepted": [
       "1",
       "one",
@@ -223,7 +1618,320 @@
       "1",
       "2"
      ],
-     "explanation": "Two halves make one whole."
+     "explanation": "Two halves make one whole.",
+     "explanation_native": "Two halves make one whole.",
+     "misconceptions": [
+      {
+       "code": "added_denominators",
+       "forms": [
+        "1/4",
+        "one fourth",
+        "one quarter",
+        "ek chauthai",
+        "चौथाई"
+       ],
+       "label": "Think 1/2 + 1/2 = 1/4 (multiplied/added denominators)",
+       "feedback": "Careful! When adding fractions with the same bottom number, never add or multiply the bottom numbers. Two halves make 1 whole.",
+       "feedback_native": "When adding fractions with the same denominator, keep the bottom number the same: 1/2 + 1/2 = 2/2 = 1 whole."
+      },
+      {
+       "code": "ignored_denominators",
+       "forms": [
+        "2",
+        "do",
+        "two",
+        "दो",
+        "eradu",
+        "ಎರಡು",
+        "irandu",
+        "rendu",
+        "இரண்டு"
+       ],
+       "label": "Added numerators and ignored halves (1/2 + 1/2 = 2)",
+       "feedback": "You added 1 + 1 = 2, but each piece is only half! Two half-rotis join to make 1 whole.",
+       "feedback_native": "You added 1 + 1 = 2, but each piece is a half. Two halves make 1 whole."
+      }
+     ]
+    },
+    {
+     "id": "q4",
+     "pack": "extended",
+     "topic": "Math",
+     "difficulty": "Medium",
+     "text": "How many days are there in one week?",
+     "speak_native": "How many days are there in one week?",
+     "speak_phonetic": "How many days are there in one week?",
+     "hint": "Monday through Sunday",
+     "sample_phrases": [
+      "seven days",
+      "seven",
+      "7"
+     ],
+     "accepted": [
+      "7",
+      "seven"
+     ],
+     "options": [
+      "5",
+      "7",
+      "10"
+     ],
+     "explanation": "There are 7 days in a week, from Monday to Sunday.",
+     "explanation_native": "There are 7 days in a week, from Monday to Sunday.",
+     "misconceptions": [
+      {
+       "code": "school_days_only",
+       "forms": [
+        "5",
+        "paanch",
+        "panch",
+        "five",
+        "पाँच",
+        "aidu",
+        "ಐದು",
+        "aindhu",
+        "ஐந்து"
+       ],
+       "label": "Counted only 5 weekday/school days in a week",
+       "feedback": "5 days are only Monday to Friday (school days). Remember to include Saturday and Sunday — 7 days in a week!",
+       "feedback_native": "5 days are only Monday to Friday (school days). Remember to include Saturday and Sunday — 7 days in a week!"
+      },
+      {
+       "code": "round_ten_days",
+       "forms": [
+        "10",
+        "das",
+        "ten",
+        "दस",
+        "hattu",
+        "ಹತ್ತು",
+        "patthu",
+        "பத்து"
+       ],
+       "label": "Guessed 10 days in a week",
+       "feedback": "A week has 7 days from Monday to Sunday, not 10.",
+       "feedback_native": "A week has 7 days from Monday to Sunday, not 10."
+      }
+     ]
+    },
+    {
+     "id": "q5",
+     "pack": "extended",
+     "topic": "India & GK",
+     "difficulty": "Easy",
+     "text": "Which is the national bird of India?",
+     "speak_native": "Which is the national bird of India?",
+     "speak_phonetic": "Which is the national bird of India?",
+     "hint": "Known for its colourful feathers",
+     "sample_phrases": [
+      "the peacock",
+      "peacock"
+     ],
+     "accepted": [
+      "peacock"
+     ],
+     "options": [
+      "Peacock",
+      "Pigeon",
+      "Parrot"
+     ],
+     "explanation": "The Indian Peacock is the national bird of India.",
+     "explanation_native": "The Indian Peacock is the national bird of India.",
+     "misconceptions": [
+      {
+       "code": "confused_pigeon",
+       "forms": [
+        "pigeon",
+        "kabootar",
+        "paarivaala",
+        "ಪಾರಿವಾಳ",
+        "pura",
+        "புறா"
+       ],
+       "label": "Confused National Bird with Pigeon",
+       "feedback": "Pigeons are symbols of peace, while India's national bird is the Peacock.",
+       "feedback_native": "Pigeons are symbols of peace, while India's national bird is the Peacock."
+      },
+      {
+       "code": "confused_parrot",
+       "forms": [
+        "parrot",
+        "tota",
+        "gili",
+        "ಗಿಳಿ",
+        "kili",
+        "கிளி"
+       ],
+       "label": "Confused National Bird with Parrot",
+       "feedback": "Parrots are popular pet birds, whereas India's national bird is the Peacock.",
+       "feedback_native": "Parrots are popular pet birds, whereas India's national bird is the Peacock."
+      }
+     ]
+    },
+    {
+     "id": "q6",
+     "pack": "extended",
+     "topic": "Science",
+     "difficulty": "Medium",
+     "text": "At what temperature in Celsius does water boil?",
+     "speak_native": "At what temperature in Celsius does water boil?",
+     "speak_phonetic": "At what temperature in Celsius does water boil?",
+     "hint": "Boiling point of pure water",
+     "sample_phrases": [
+      "hundred degrees",
+      "100",
+      "one hundred"
+     ],
+     "accepted": [
+      "100",
+      "hundred",
+      "one hundred"
+     ],
+     "options": [
+      "50°C",
+      "100°C",
+      "200°C"
+     ],
+     "explanation": "Pure water boils at 100 degrees Celsius.",
+     "explanation_native": "Pure water boils at 100 degrees Celsius.",
+     "misconceptions": [
+      {
+       "code": "boiling_50c",
+       "forms": [
+        "50",
+        "50°c",
+        "pachaas",
+        "fifty",
+        "aivattu",
+        "ಐವತ್ತು",
+        "aimbadhu",
+        "ஐம்பது"
+       ],
+       "label": "Think water boils at 50°C",
+       "feedback": "At 50°C water is hot to touch, not boiling yet. Pure water boils at 100°C.",
+       "feedback_native": "At 50°C water is hot to touch, not boiling yet. Pure water boils at 100°C."
+      },
+      {
+       "code": "boiling_200c",
+       "forms": [
+        "200",
+        "200°c",
+        "do sau",
+        "two hundred",
+        "innooru",
+        "ಇನ್ನೂರು",
+        "irunooru",
+        "இருநூறு"
+       ],
+       "label": "Overestimated boiling point as 200°C",
+       "feedback": "200°C is oven baking heat! Water boils much earlier, at 100°C.",
+       "feedback_native": "200°C is oven baking heat! Water boils much earlier, at 100°C."
+      }
+     ]
+    },
+    {
+     "id": "q7",
+     "pack": "extended",
+     "topic": "India & GK",
+     "difficulty": "Easy",
+     "text": "Which planet is known as the Red Planet?",
+     "speak_native": "Which planet is known as the Red Planet?",
+     "speak_phonetic": "Which planet is known as the Red Planet?",
+     "hint": "Fourth planet from the Sun",
+     "sample_phrases": [
+      "mars",
+      "it is mars"
+     ],
+     "accepted": [
+      "mars"
+     ],
+     "options": [
+      "Venus",
+      "Mars",
+      "Jupiter"
+     ],
+     "explanation": "Mars is called the Red Planet because iron oxide on its surface gives it a reddish colour.",
+     "explanation_native": "Mars is called the Red Planet because iron oxide on its surface gives it a reddish colour.",
+     "misconceptions": [
+      {
+       "code": "planet_venus",
+       "forms": [
+        "venus"
+       ],
+       "label": "Confused brightest/hottest planet (Venus) with Red Planet",
+       "feedback": "Venus is the hottest and brightest planet; Mars is the Red Planet due to iron oxide dust.",
+       "feedback_native": "Venus is the hottest and brightest planet; Mars is the Red Planet due to iron oxide dust."
+      },
+      {
+       "code": "planet_jupiter",
+       "forms": [
+        "jupiter"
+       ],
+       "label": "Confused largest planet (Jupiter) with Red Planet",
+       "feedback": "Jupiter is the largest planet (with a Great Red Spot), while Mars is the Red Planet.",
+       "feedback_native": "Jupiter is the largest planet (with a Great Red Spot), while Mars is the Red Planet."
+      }
+     ]
+    },
+    {
+     "id": "q8",
+     "pack": "extended",
+     "topic": "Math",
+     "difficulty": "Medium",
+     "text": "If you share 12 sweets equally among 3 friends, how many does each friend get?",
+     "speak_native": "If you share 12 sweets equally among 3 friends, how many does each friend get?",
+     "speak_phonetic": "If you share 12 sweets equally among 3 friends, how many does each friend get?",
+     "hint": "12 ÷ 3",
+     "sample_phrases": [
+      "four sweets each",
+      "four",
+      "4"
+     ],
+     "accepted": [
+      "4",
+      "four"
+     ],
+     "options": [
+      "3",
+      "4",
+      "6"
+     ],
+     "explanation": "Dividing 12 by 3 gives 4 sweets for each friend.",
+     "explanation_native": "Dividing 12 by 3 gives 4 sweets for each friend.",
+     "misconceptions": [
+      {
+       "code": "repeated_divisor",
+       "forms": [
+        "3",
+        "teen",
+        "three",
+        "तीन",
+        "mooru",
+        "ಮೂರು",
+        "moondru",
+        "மூன்று"
+       ],
+       "label": "Repeated the divisor (12 ÷ 3 = 3)",
+       "feedback": "3 is the number of friends sharing, not how many each gets. Check 3 × 4 = 12, so each gets 4!",
+       "feedback_native": "3 is the number of friends sharing, not how many each gets. Check 3 × 4 = 12, so each gets 4!"
+      },
+      {
+       "code": "divided_by_two",
+       "forms": [
+        "6",
+        "chhah",
+        "chhe",
+        "six",
+        "छह",
+        "aaru",
+        "ಆறு",
+        "ஆறு"
+       ],
+       "label": "Divided by 2 instead of 3 (12 ÷ 3 = 6)",
+       "feedback": "6 each would be sharing among 2 friends (12 ÷ 2 = 6). Among 3 friends, each gets 4.",
+       "feedback_native": "6 each would be sharing among 2 friends (12 ÷ 2 = 6). Among 3 friends, each gets 4."
+      }
+     ]
     }
    ]
   }

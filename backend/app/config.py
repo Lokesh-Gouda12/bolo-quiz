@@ -4,6 +4,12 @@ import os
 
 APP_NAME = os.getenv("APP_NAME", "Bolo Quiz API")
 APP_ENV = os.getenv("APP_ENV", "development")
-CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
+CORS_ORIGINS = [
+    o.strip()
+    for o in os.getenv(
+        "CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    ).split(",")
+    if o.strip()
+]
 # Optional. Only used by future AI features. Missing key must never crash the app.
 AI_API_KEY = os.getenv("AI_API_KEY", "")
