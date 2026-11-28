@@ -47,6 +47,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html, body {
   margin: 0;
@@ -1404,4 +1405,142 @@ html, body {
   font-weight: 600;
   color: var(--ink-muted);
   cursor: pointer;
+}
+
+/* Account Pill, Registration & Students Directory */
+.topbar-inner { max-width: 1220px; }
+.nav-tabs { flex-wrap: wrap; justify-content: center; }
+.nav-tab { padding: 7px 13px; font-size: 0.84rem; }
+
+.account-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.account-pill:hover { border-color: var(--brand); color: var(--brand); }
+.account-pill.signed-in {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 30%, transparent);
+}
+
+.auth-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.9fr;
+  gap: 20px;
+  align-items: start;
+}
+.role-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.role-card-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.16s ease;
+}
+.role-card-btn:hover { border-color: var(--brand); }
+.role-card-btn.active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+.role-card-btn strong { font-size: 0.96rem; }
+.role-card-btn span { font-size: 0.78rem; color: var(--ink-muted); }
+
+.form-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.profile-summary-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.profile-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 6px;
+}
+.profile-kv:last-child { border-bottom: none; padding-bottom: 0; }
+.profile-kv span { color: var(--ink-muted); font-size: 0.82rem; font-weight: 600; }
+
+.avatar-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--brand), var(--accent));
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.84rem;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.students-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.students-search-group {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 240px;
+}
+
+.dash-table tr.row-self td {
+  background: var(--brand-soft);
+}
+
+.study-tips-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.study-tip {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  border-left: 4px solid var(--brand);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .auth-grid { grid-template-columns: 1fr; }
+  .form-two-col { grid-template-columns: 1fr; }
 }

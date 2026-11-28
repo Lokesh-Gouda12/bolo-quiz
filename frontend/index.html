@@ -32,9 +32,15 @@
         </span>
       </button>
 
-      <nav class="nav-tabs" aria-label="Main navigation">
+      <nav id="main-nav-tabs" class="nav-tabs" aria-label="Main navigation">
         <button id="nav-student" class="nav-tab active" type="button" data-view="student">
           <span aria-hidden="true">🎙️</span> Student Quiz
+        </button>
+        <button id="nav-study" class="nav-tab" type="button" data-view="study">
+          <span aria-hidden="true">📚</span> My Study Details
+        </button>
+        <button id="nav-ranking" class="nav-tab" type="button" data-view="ranking">
+          <span aria-hidden="true">🏆</span> Class Ranking
         </button>
         <button id="nav-doubts" class="nav-tab" type="button" data-view="doubts">
           <span aria-hidden="true">🙋</span> Doubt Desk <span id="nav-doubts-badge" class="nav-badge" hidden>0</span>
@@ -42,9 +48,19 @@
         <button id="nav-teacher" class="nav-tab" type="button" data-view="teacher">
           <span aria-hidden="true">📊</span> Teacher Dashboard <span id="nav-teacher-badge" class="nav-badge alert" hidden>0</span>
         </button>
+        <button id="nav-students" class="nav-tab" type="button" data-view="students">
+          <span aria-hidden="true">👨‍🎓</span> Students Details
+        </button>
+        <button id="nav-register" class="nav-tab" type="button" data-view="register">
+          <span aria-hidden="true">📝</span> Register
+        </button>
       </nav>
 
       <div class="topbar-actions">
+        <span id="account-pill" class="account-pill signed-in" hidden>
+          <span id="account-pill-text"></span>
+        </span>
+        <button id="signout-btn" class="btn btn-ghost btn-sm" type="button" hidden>Sign Out</button>
         <div id="server-pill" class="server-pill checking" role="status" aria-live="polite">
           <span class="pulse-dot"></span>
           <span id="server-pill-text">Connecting...</span>

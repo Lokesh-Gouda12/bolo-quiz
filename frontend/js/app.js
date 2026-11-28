@@ -1,11 +1,19 @@
 // Bolo Quiz SPA controller: Student Voice Quiz + Doubt Desk + Results + Teacher Dashboard.
 (() => {
   const root = document.getElementById("app-root");
+  const mainNavTabs = document.getElementById("main-nav-tabs");
   const navStudent = document.getElementById("nav-student");
+  const navStudy = document.getElementById("nav-study");
+  const navRanking = document.getElementById("nav-ranking");
   const navDoubts = document.getElementById("nav-doubts");
   const navTeacher = document.getElementById("nav-teacher");
+  const navStudents = document.getElementById("nav-students");
+  const navRegister = document.getElementById("nav-register");
   const navDoubtsBadge = document.getElementById("nav-doubts-badge");
   const navTeacherBadge = document.getElementById("nav-teacher-badge");
+  const accountPill = document.getElementById("account-pill");
+  const accountPillText = document.getElementById("account-pill-text");
+  const signoutBtn = document.getElementById("signout-btn");
   const brandHome = document.getElementById("brand-home");
   const serverPill = document.getElementById("server-pill");
   const serverPillText = document.getElementById("server-pill-text");
@@ -13,12 +21,42 @@
   const themeIcon = document.getElementById("theme-icon");
   const toastEl = document.getElementById("toast");
 
+  function loadStoredUser() {
+    try {
+      const raw = localStorage.getItem("bolo_current_user");
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  const storedUser = loadStoredUser();
+
   const state = {
-    view: "home", // "home" | "quiz" | "results" | "doubts" | "teacher"
+    view: !storedUser
+      ? "register"
+      : storedUser.role === "teacher"
+      ? "teacher"
+      : "home", // "home" | "quiz" | "results" | "doubts" | "teacher" | "students" | "register"
     connected: false,
     languages: [],
-    studentName: localStorage.getItem("bolo_student_name") || "Aarav",
-    teacherName: localStorage.getItem("bolo_teacher_name") || "Meena Ma'am",
+    currentUser: storedUser,
+    registerRole: "student", // "student" | "teacher"
+    studentName:
+      (storedUser?.role === "student" ? storedUser.full_name : "") ||
+      localStorage.getItem("bolo_student_name") ||
+      "Aarav",
+    teacherName:
+      (storedUser?.role === "teacher" ? storedUser.full_name : "") ||
+      localStorage.getItem("bolo_teacher_name") ||
+      "Meena Ma'am",
+    studentsList: [],
+    studentSearch: "",
+    studentClassFilter: "all",
+    selectedStudentDetail: null,
+    rankingData: null,
+    teacherRankingClass: "all",
+    studyDetailsData: null,
     pack: "core",
     topic: "all",
     selectedLang: null,
@@ -154,20 +192,82 @@
     state.dictatingKey = null;
   }
 
+  function setCurrentUser(user) {
+    state.currentUser = user || null;
+    if (user) {
+      localStorage.setItem("bolo_current_user", JSON.stringify(user));
+      if (user.role === "student") {
+        state.studentName = user.full_name;
+        localStorage.setItem("bolo_student_name", user.full_name);
+        if (user.preferred_lang) state.doubtForm.lang = user.preferred_lang;
+      } else if (user.role === "teacher") {
+        state.teacherName = user.full_name;
+        localStorage.setItem("bolo_teacher_name", user.full_name);
+      }
+    } else {
+      localStorage.removeItem("bolo_current_user");
+    }
+    updateNavTabs();
+  }
+
+  function isTeacher() {
+    return state.currentUser?.role === "teacher";
+  }
+
+  function isStudent() {
+    return state.currentUser?.role === "student";
+  }
+
+  function guardView(requestedView) {
+    if (!state.currentUser) return "register";
+    if (isStudent()) {
+      const allowedForStudent = new Set(["home", "quiz", "results", "doubts", "ranking", "study"]);
+      return allowedForStudent.has(requestedView) ? requestedView : "home";
+    }
+    return requestedView;
+  }
+
   function updateNavTabs() {
+    const loggedIn = Boolean(state.currentUser);
+    const teacher = isTeacher();
+    const student = isStudent();
+
+    if (mainNavTabs) mainNavTabs.hidden = !loggedIn;
+    if (navTeacher) navTeacher.hidden = !teacher;
+    if (navStudents) navStudents.hidden = !teacher;
+    if (navRegister) navRegister.hidden = !teacher;
+    if (navStudy) navStudy.hidden = !student;
+    if (navRanking) navRanking.hidden = !loggedIn;
+    if (navStudent) navStudent.hidden = !loggedIn;
+    if (navDoubts) navDoubts.hidden = !loggedIn;
+
     navStudent.classList.toggle("active", state.view === "home" || state.view === "quiz" || state.view === "results");
+    navStudy?.classList.toggle("active", state.view === "study");
+    navRanking?.classList.toggle("active", state.view === "ranking");
     navDoubts.classList.toggle("active", state.view === "doubts");
     navTeacher.classList.toggle("active", state.view === "teacher");
+    navStudents?.classList.toggle("active", state.view === "students");
+    navRegister?.classList.toggle("active", state.view === "register");
+
+    if (accountPill && accountPillText) {
+      accountPill.hidden = !loggedIn;
+      if (loggedIn) {
+        accountPillText.textContent = teacher
+          ? `👩‍🏫 ${state.currentUser.full_name}${state.currentUser.subject ? ` • ${state.currentUser.subject}` : ""}`
+          : `🎓 ${state.currentUser.full_name} (${state.currentUser.usn_roll})`;
+      }
+    }
+    if (signoutBtn) signoutBtn.hidden = !loggedIn;
 
     const openDoubts = state.dashboardData?.open_doubts_count ?? state.doubts.filter((d) => d.status === "open").length;
     const totalDoubts = state.dashboardData?.total_doubts_count ?? state.doubts.length;
 
     if (navDoubtsBadge) {
-      navDoubtsBadge.hidden = totalDoubts <= 0;
+      navDoubtsBadge.hidden = !loggedIn || totalDoubts <= 0;
       navDoubtsBadge.textContent = String(totalDoubts);
     }
     if (navTeacherBadge) {
-      navTeacherBadge.hidden = openDoubts <= 0;
+      navTeacherBadge.hidden = !teacher || openDoubts <= 0;
       navTeacherBadge.textContent = String(openDoubts);
     }
   }
@@ -181,14 +281,17 @@
 
   async function refreshGlobalBadges() {
     try {
-      const [summary, doubts, faqs] = await Promise.all([
+      const classParam = isStudent() ? state.currentUser.student_class : state.teacherRankingClass;
+      const [summary, doubts, faqs, ranking] = await Promise.all([
         API.dashboardSummary("all"),
         API.doubts(),
         API.doubts({ faq_only: true }),
+        API.ranking(classParam),
       ]);
       state.dashboardData = summary;
       state.doubts = doubts;
       state.homeFaqs = faqs;
+      state.rankingData = ranking;
       updateNavTabs();
     } catch (_) {}
   }
@@ -204,6 +307,10 @@
       }
       await refreshGlobalBadges();
       await loadDoubtFormQuestions(state.doubtForm.lang);
+      if (isTeacher() && state.view === "teacher") {
+        await loadDashboard({ silent: true });
+        syncLiveRefresh();
+      }
     } catch (err) {
       setServerStatus(false);
     }
@@ -257,34 +364,122 @@
     }
   }
 
+  async function loadStudentsView() {
+    try {
+      state.studentsList = await API.students({
+        search: state.studentSearch,
+        student_class: state.studentClassFilter,
+      });
+      render();
+    } catch (err) {
+      showToast("Could not load students directory: " + err.message);
+    }
+  }
+
+  async function openStudentDetail(studentId) {
+    try {
+      state.selectedStudentDetail = await API.studentDetail(studentId);
+      render();
+    } catch (err) {
+      showToast("Could not load student details: " + err.message);
+    }
+  }
+
+  async function loadRankingView() {
+    try {
+      const classFilter = isStudent()
+        ? state.currentUser.student_class
+        : state.teacherRankingClass;
+      state.rankingData = await API.ranking(classFilter);
+      render();
+    } catch (err) {
+      showToast("Could not load class ranking: " + err.message);
+    }
+  }
+
+  async function loadStudyDetailsView() {
+    try {
+      const name = state.currentUser?.full_name || state.studentName;
+      state.studyDetailsData = await API.studyDetails(name);
+      render();
+    } catch (err) {
+      showToast("Could not load study details: " + err.message);
+    }
+  }
+
   navStudent.addEventListener("click", () => {
     stopAllVoice();
     stopLiveRefresh();
-    state.view = "home";
+    state.view = guardView("home");
     render();
+  });
+
+  navStudy?.addEventListener("click", async () => {
+    if (!isStudent()) return;
+    stopAllVoice();
+    stopLiveRefresh();
+    state.view = "study";
+    render();
+    await loadStudyDetailsView();
+  });
+
+  navRanking?.addEventListener("click", async () => {
+    if (!state.currentUser) return;
+    stopAllVoice();
+    stopLiveRefresh();
+    state.view = "ranking";
+    render();
+    await loadRankingView();
   });
 
   brandHome.addEventListener("click", () => {
     stopAllVoice();
     stopLiveRefresh();
-    state.view = "home";
+    state.view = guardView(isTeacher() ? "teacher" : "home");
     render();
   });
 
   navDoubts.addEventListener("click", async () => {
     stopAllVoice();
     stopLiveRefresh();
-    state.view = "doubts";
+    state.view = guardView("doubts");
     render();
-    await loadDoubtsView();
+    if (state.currentUser) await loadDoubtsView();
   });
 
   navTeacher.addEventListener("click", async () => {
+    if (!isTeacher()) return;
     stopAllVoice();
     state.view = "teacher";
     render();
     await loadDashboard();
     syncLiveRefresh();
+  });
+
+  navStudents?.addEventListener("click", async () => {
+    if (!isTeacher()) return;
+    stopAllVoice();
+    stopLiveRefresh();
+    state.view = "students";
+    render();
+    await loadStudentsView();
+  });
+
+  navRegister?.addEventListener("click", () => {
+    if (!isTeacher()) return;
+    stopAllVoice();
+    stopLiveRefresh();
+    state.view = "register";
+    render();
+  });
+
+  signoutBtn?.addEventListener("click", () => {
+    stopAllVoice();
+    stopLiveRefresh();
+    setCurrentUser(null);
+    state.view = "register";
+    showToast("Signed out.");
+    render();
   });
 
   async function startQuiz(langObj, customQuestionSet = null) {
@@ -616,12 +811,17 @@
   // -------------------- RENDERERS --------------------
 
   function render() {
+    state.view = guardView(state.view);
     updateNavTabs();
     if (state.view === "home") renderHome();
     else if (state.view === "quiz") renderQuiz();
     else if (state.view === "results") renderResults();
+    else if (state.view === "study") renderStudyDetails();
+    else if (state.view === "ranking") renderRanking();
     else if (state.view === "doubts") renderDoubts();
     else if (state.view === "teacher") renderTeacher();
+    else if (state.view === "students") renderStudents();
+    else if (state.view === "register") renderRegister();
   }
 
   function renderHome() {
@@ -661,24 +861,25 @@
       )
       .join("");
 
-    const topStars = (state.dashboardData?.leaderboard || []).slice(0, 3);
+    const rankingList = state.rankingData?.rankings || [];
+    const topStars = rankingList.slice(0, 3);
     const starsHtml = topStars.length
       ? topStars
           .map(
-            (s, i) => `
+            (s) => `
           <div class="mini-row">
             <div style="display:flex; align-items:center; gap:10px;">
-              <span class="rank-chip">#${i + 1}</span>
+              <span class="rank-chip">#${s.rank}</span>
               <div>
                 <strong>${esc(s.student_name)}</strong>
-                <div style="font-size:0.78rem; color:var(--ink-muted);">${s.accuracy_pct}% acc • ${s.voice_pct}% voice</div>
+                <div style="font-size:0.78rem; color:var(--ink-muted);">${esc(s.student_class)} • ${s.accuracy_pct}% acc • ${s.voice_pct}% voice</div>
               </div>
             </div>
             <span class="tag">${s.points} pts</span>
           </div>`
           )
           .join("")
-      : `<div style="color:var(--ink-muted); font-size:0.9rem;">Play a quiz to climb the classroom leaderboard!</div>`;
+      : `<div style="color:var(--ink-muted); font-size:0.9rem;">Play a quiz to climb your class ranking!</div>`;
 
     const faqPreview = state.homeFaqs.slice(0, 2);
     const faqsHtml = faqPreview.length
@@ -734,8 +935,19 @@
 
       <section class="setup-bar" aria-label="Quiz settings">
         <div class="field-group">
-          <label for="student-name-input">Student Name</label>
-          <input id="student-name-input" class="input" type="text" maxlength="40" placeholder="Enter your name" value="${esc(state.studentName)}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <label for="student-name-input" style="margin:0;">Student Name</label>
+            ${
+              state.currentUser?.role === "student"
+                ? `<span class="tag">${esc(state.currentUser.student_class)} • ${esc(state.currentUser.usn_roll)}</span>`
+                : isTeacher()
+                ? `<button id="home-goto-register-btn" class="btn btn-ghost btn-sm" type="button" style="padding:2px 8px; font-size:0.74rem;">📝 Register Student</button>`
+                : ""
+            }
+          </div>
+          <input id="student-name-input" class="input" type="text" maxlength="40" placeholder="Enter your name" value="${esc(state.studentName)}" ${
+            state.currentUser?.role === "student" ? "readonly" : ""
+          }>
         </div>
         <div class="field-group">
           <label for="pack-select">Quiz Length</label>
@@ -768,8 +980,8 @@
       <section class="home-highlights">
         <div class="card">
           <div class="section-head" style="margin-bottom:0;">
-            <h2 style="font-size:1.12rem;">🏆 Classroom Top Stars</h2>
-            <button id="home-open-board-btn" class="btn btn-ghost btn-sm" type="button">Full Board →</button>
+            <h2 style="font-size:1.12rem;">🏆 ${isStudent() ? `${esc(state.currentUser.student_class)} Top Stars` : "Classroom Top Stars"}</h2>
+            <button id="home-open-ranking-btn" class="btn btn-ghost btn-sm" type="button">Class Ranking →</button>
           </div>
           <div class="mini-list">${starsHtml}</div>
         </div>
@@ -793,6 +1005,10 @@
     nameInput?.addEventListener("input", (e) => {
       state.studentName = e.target.value;
       localStorage.setItem("bolo_student_name", state.studentName);
+    });
+    document.getElementById("home-goto-register-btn")?.addEventListener("click", () => {
+      state.view = "register";
+      render();
     });
     document.getElementById("pack-select")?.addEventListener("change", (e) => {
       state.pack = e.target.value;
@@ -837,12 +1053,10 @@
       await loadDoubtsView();
     });
 
-    document.getElementById("home-open-board-btn")?.addEventListener("click", async () => {
-      state.view = "teacher";
-      state.teacherTab = "leaderboard";
+    document.getElementById("home-open-ranking-btn")?.addEventListener("click", async () => {
+      state.view = "ranking";
       render();
-      await loadDashboard();
-      syncLiveRefresh();
+      await loadRankingView();
     });
   }
 
@@ -1237,7 +1451,7 @@
           <button id="play-again-btn" class="btn btn-primary" type="button">Play Again ↻</button>
           <button id="switch-lang-btn" class="btn btn-ghost" type="button">Change Language</button>
           <button id="goto-doubts-btn" class="btn btn-ghost" type="button">🙋 Open Doubt Desk</button>
-          <button id="goto-teacher-btn" class="btn btn-ghost" type="button">Teacher Dashboard →</button>
+          ${isTeacher() ? `<button id="goto-teacher-btn" class="btn btn-ghost" type="button">Teacher Dashboard →</button>` : ""}
         </div>
       </section>
       ${renderDoubtModal()}
@@ -1869,6 +2083,7 @@
           <a id="export-csv-link" class="btn btn-ghost btn-sm" href="${esc(API.exportDashboardCsvUrl(state.teacherFilterLang))}" download="bolo-quiz-report.csv" style="text-decoration:none;">
             📥 Export CSV
           </a>
+          <button id="open-students-dir-btn" class="btn btn-ghost btn-sm" type="button">👨‍🎓 Students Details</button>
           <button id="open-custom-q-btn" class="btn btn-primary btn-sm" type="button">+ Add Question</button>
           <button id="refresh-dash-btn" class="btn btn-ghost btn-sm" type="button">↻ Refresh</button>
           <button id="reset-dash-btn" class="btn btn-ghost btn-sm" type="button">Reset Demo</button>
@@ -1924,6 +2139,12 @@
     document.getElementById("dash-lang-filter")?.addEventListener("change", async (e) => {
       state.teacherFilterLang = e.target.value;
       await loadDashboard();
+    });
+    document.getElementById("open-students-dir-btn")?.addEventListener("click", async () => {
+      stopLiveRefresh();
+      state.view = "students";
+      render();
+      await loadStudentsView();
     });
     document.getElementById("live-refresh-btn")?.addEventListener("click", () => {
       state.teacherAutoRefresh = !state.teacherAutoRefresh;
@@ -2087,6 +2308,848 @@
       } catch (err) {
         showToast("Could not create question: " + err.message);
       }
+    });
+  }
+
+  function renderStudents() {
+    const list = state.studentsList || [];
+    const uniqueClasses = [...new Set(list.map((s) => s.student_class).filter(Boolean))].sort();
+    if (state.studentClassFilter !== "all" && !uniqueClasses.includes(state.studentClassFilter)) {
+      uniqueClasses.push(state.studentClassFilter);
+    }
+
+    const totalStudents = list.length;
+    const activeQuizTakers = list.filter((s) => s.attempts > 0).length;
+    const studentsWithDoubts = list.filter((s) => s.open_doubts_count > 0).length;
+
+    const studentNotice =
+      state.currentUser?.role === "student"
+        ? `<div class="alert-item" style="margin-bottom:18px; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+            <div>
+              <strong>Student Account Active (${esc(state.currentUser.full_name)})</strong>
+              <span>Viewing the Teacher Students Details directory. Switch to or register a Teacher account for teacher mode.</span>
+            </div>
+            <button id="switch-teacher-reg-btn" class="btn btn-primary btn-sm" type="button">Register / Switch as Teacher</button>
+          </div>`
+        : "";
+
+    const rows = list.length
+      ? list
+          .map((s) => {
+            const initials = s.full_name
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((p) => p[0]?.toUpperCase() || "")
+              .join("");
+            return `
+            <tr>
+              <td>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span class="avatar-badge">${esc(initials || "S")}</span>
+                  <div>
+                    <strong>${esc(s.full_name)}</strong>
+                    <div style="font-size:0.78rem; color:var(--ink-muted);">${esc(s.preferred_lang_english || s.preferred_lang.toUpperCase())}</div>
+                  </div>
+                </div>
+              </td>
+              <td><code>${esc(s.usn_roll)}</code></td>
+              <td>${esc(s.student_class)}${s.section ? ` (${esc(s.section)})` : ""}</td>
+              <td>
+                <div>${esc(s.email)}</div>
+                ${s.phone ? `<div style="font-size:0.78rem; color:var(--ink-muted);">${esc(s.phone)}</div>` : ""}
+              </td>
+              <td>
+                <strong>${s.points} pts</strong>
+                <div style="font-size:0.78rem; color:var(--ink-muted);">${s.accuracy_pct}% acc (${s.correct}/${s.attempts})</div>
+              </td>
+              <td>
+                ${
+                  s.open_doubts_count > 0
+                    ? `<span class="doubt-status open">${s.open_doubts_count} open / ${s.doubts_count}</span>`
+                    : `<span class="mode-pill">${s.doubts_count} asked</span>`
+                }
+              </td>
+              <td>
+                <button class="btn btn-ghost btn-sm view-student-detail-btn" type="button" data-id="${esc(s.id)}">
+                  View Details →
+                </button>
+              </td>
+            </tr>`;
+          })
+          .join("")
+      : `<tr><td colspan="7" style="text-align:center; color:var(--ink-muted); padding:24px;">No registered students match your filter.</td></tr>`;
+
+    const detail = state.selectedStudentDetail;
+    const detailModalHtml = detail
+      ? (() => {
+          const s = detail.student;
+          const attemptsHtml = detail.attempts.length
+            ? detail.attempts
+                .slice(0, 8)
+                .map(
+                  (a) => `
+                <div class="mini-row">
+                  <div>
+                    <div style="font-size:0.86rem; font-weight:700;">${esc(a.question_text)}</div>
+                    <div style="font-size:0.78rem; color:var(--ink-muted);">Said: “${esc(a.spoken_text)}” (${esc(a.input_mode)}) • ${esc(a.topic)}</div>
+                  </div>
+                  <span class="review-badge ${a.correct ? "ok" : "no"}">${a.correct ? "✓ Correct" : "✕ Wrong"}</span>
+                </div>`
+                )
+                .join("")
+            : `<div style="color:var(--ink-muted); font-size:0.88rem;">No quiz attempts recorded yet.</div>`;
+
+          const doubtsHtml = detail.doubts.length
+            ? detail.doubts
+                .map(
+                  (d) => `
+                <div class="mini-row" style="align-items:flex-start;">
+                  <div>
+                    <div style="font-size:0.86rem; font-weight:700;">“${esc(d.doubt_text)}”</div>
+                    ${
+                      d.reply_text
+                        ? `<div style="font-size:0.8rem; color:var(--success); margin-top:3px;">✓ ${esc(d.teacher_name)}: ${esc(d.reply_text)}</div>`
+                        : `<div style="font-size:0.78rem; color:var(--accent); margin-top:3px;">⏳ Waiting for Teacher reply</div>`
+                    }
+                  </div>
+                  <span class="tag">${esc(d.topic)}</span>
+                </div>`
+                )
+                .join("")
+            : `<div style="color:var(--ink-muted); font-size:0.88rem;">No doubts asked yet.</div>`;
+
+          return `
+          <div class="modal-backdrop" id="student-detail-modal">
+            <div class="modal-card" style="max-width:680px;" role="dialog" aria-modal="true" aria-labelledby="sd-title">
+              <div class="modal-head">
+                <h2 id="sd-title">👨‍🎓 ${esc(s.full_name)} — Student Details</h2>
+                <button id="close-sd-modal-btn" class="icon-btn" type="button" aria-label="Close">✕</button>
+              </div>
+              <div class="profile-summary-box" style="margin-bottom:16px;">
+                <div class="profile-kv"><span>Full Name</span><strong>${esc(s.full_name)}</strong></div>
+                <div class="profile-kv"><span>USN / Roll Number</span><strong><code>${esc(s.usn_roll)}</code></strong></div>
+                <div class="profile-kv"><span>Class & Section</span><strong>${esc(s.student_class)}${s.section ? ` — Section ${esc(s.section)}` : ""}</strong></div>
+                <div class="profile-kv"><span>Email</span><strong>${esc(s.email)}</strong></div>
+                <div class="profile-kv"><span>Phone</span><strong>${esc(s.phone || "Not provided")}</strong></div>
+                <div class="profile-kv"><span>Preferred Language</span><strong>${esc(s.preferred_lang_english || s.preferred_lang)}</strong></div>
+                <div class="profile-kv"><span>Quiz Performance</span><strong>${s.points} pts • ${s.accuracy_pct}% accuracy (${s.correct}/${s.attempts}) • ${s.voice_pct}% voice</strong></div>
+              </div>
+              <h3 style="margin:0 0 8px; font-size:0.98rem;">Recent Quiz Attempts</h3>
+              <div class="mini-list" style="margin-top:0; margin-bottom:16px;">${attemptsHtml}</div>
+              <h3 style="margin:0 0 8px; font-size:0.98rem;">Doubts Asked (${detail.doubts.length})</h3>
+              <div class="mini-list" style="margin-top:0;">${doubtsHtml}</div>
+            </div>
+          </div>`;
+        })()
+      : "";
+
+    root.innerHTML = `
+      <div class="dash-header">
+        <div>
+          <h1>Students Details Directory</h1>
+          <div style="color:var(--ink-muted); font-size:0.95rem;">
+            ${
+              state.currentUser?.role === "teacher"
+                ? `Signed in as <strong>${esc(state.currentUser.full_name)}</strong> (${esc(state.currentUser.subject)}) • `
+                : ""
+            }View registered students' Class, USN/Roll Number, Email, Quiz Progress & Doubts
+          </div>
+        </div>
+        <div class="dash-controls">
+          <a class="btn btn-ghost btn-sm" href="${esc(API.exportStudentsCsvUrl({ search: state.studentSearch, student_class: state.studentClassFilter }))}" download="bolo-quiz-students.csv" style="text-decoration:none;">
+            📥 Export Students CSV
+          </a>
+          <button id="sd-register-new-btn" class="btn btn-primary btn-sm" type="button">+ Register Student</button>
+          <button id="sd-refresh-btn" class="btn btn-ghost btn-sm" type="button">↻ Refresh</button>
+        </div>
+      </div>
+
+      ${studentNotice}
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Registered Students</div>
+          <div class="kpi-value">${totalStudents}</div>
+          <div class="kpi-sub">Matching current filter</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Classes Represented</div>
+          <div class="kpi-value">${uniqueClasses.length}</div>
+          <div class="kpi-sub">${uniqueClasses.join(", ") || "—"}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Quiz Takers</div>
+          <div class="kpi-value" style="color:var(--success);">${activeQuizTakers}</div>
+          <div class="kpi-sub">Students with ≥ 1 attempt</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pending Doubts</div>
+          <div class="kpi-value" style="color:${studentsWithDoubts > 0 ? "var(--accent)" : "var(--success)"};">${studentsWithDoubts}</div>
+          <div class="kpi-sub">Students awaiting teacher reply</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="students-toolbar" style="margin-bottom:14px;">
+          <div class="students-search-group">
+            <input id="students-search-input" class="input" type="search" style="max-width:340px;" placeholder="Search by Name, USN / Roll No, or Email..." value="${esc(state.studentSearch)}">
+            <select id="students-class-filter" class="select" style="width:auto; min-width:160px;">
+              <option value="all" ${state.studentClassFilter === "all" ? "selected" : ""}>All Classes</option>
+              ${uniqueClasses
+                .map((c) => `<option value="${esc(c)}" ${state.studentClassFilter === c ? "selected" : ""}>${esc(c)}</option>`)
+                .join("")}
+            </select>
+          </div>
+          <span style="font-size:0.84rem; color:var(--ink-muted); font-weight:600;">Showing ${totalStudents} student(s)</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Full Name</th>
+                <th>USN / Roll No</th>
+                <th>Class</th>
+                <th>Email & Phone</th>
+                <th>Performance</th>
+                <th>Doubts</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </section>
+
+      ${detailModalHtml}
+    `;
+
+    document.getElementById("switch-teacher-reg-btn")?.addEventListener("click", () => {
+      state.registerRole = "teacher";
+      state.view = "register";
+      render();
+    });
+    document.getElementById("sd-register-new-btn")?.addEventListener("click", () => {
+      state.registerRole = "student";
+      state.view = "register";
+      render();
+    });
+    document.getElementById("sd-refresh-btn")?.addEventListener("click", loadStudentsView);
+
+    const searchInput = document.getElementById("students-search-input");
+    let searchDebounce = null;
+    searchInput?.addEventListener("input", (e) => {
+      state.studentSearch = e.target.value;
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(loadStudentsView, 220);
+    });
+    document.getElementById("students-class-filter")?.addEventListener("change", async (e) => {
+      state.studentClassFilter = e.target.value;
+      await loadStudentsView();
+    });
+    root.querySelectorAll(".view-student-detail-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openStudentDetail(btn.dataset.id));
+    });
+    document.getElementById("close-sd-modal-btn")?.addEventListener("click", () => {
+      state.selectedStudentDetail = null;
+      render();
+    });
+  }
+
+  function renderRegister() {
+    const isStudent = state.registerRole === "student";
+    const u = state.currentUser;
+
+    const formFieldsHtml = isStudent
+      ? `
+        <div class="field-group">
+          <label for="reg-stu-name">Full Name *</label>
+          <input id="reg-stu-name" class="input" type="text" maxlength="80" placeholder="e.g., Priya Nair" required>
+        </div>
+        <div class="form-two-col">
+          <div class="field-group">
+            <label for="reg-stu-class">Class / Grade *</label>
+            <input id="reg-stu-class" class="input" list="class-suggestions" maxlength="30" placeholder="e.g., Class 8" required>
+            <datalist id="class-suggestions">
+              <option value="Class 5"><option value="Class 6"><option value="Class 7">
+              <option value="Class 8"><option value="Class 9"><option value="Class 10">
+              <option value="Class 11"><option value="Class 12"><option value="B.E. / B.Tech">
+            </datalist>
+          </div>
+          <div class="field-group">
+            <label for="reg-stu-usn">USN / Roll Number *</label>
+            <input id="reg-stu-usn" class="input" type="text" maxlength="40" placeholder="e.g., 1BG23CS045 or Roll 14" required>
+          </div>
+        </div>
+        <div class="form-two-col">
+          <div class="field-group">
+            <label for="reg-stu-email">Email Address *</label>
+            <input id="reg-stu-email" class="input" type="email" maxlength="120" placeholder="e.g., priya@school.edu.in" required>
+          </div>
+          <div class="field-group">
+            <label for="reg-stu-section">Section (Optional)</label>
+            <input id="reg-stu-section" class="input" type="text" maxlength="20" placeholder="e.g., A">
+          </div>
+        </div>
+        <div class="form-two-col">
+          <div class="field-group">
+            <label for="reg-stu-phone">Phone Number (Optional)</label>
+            <input id="reg-stu-phone" class="input" type="tel" maxlength="25" placeholder="e.g., +91 98765 43210">
+          </div>
+          <div class="field-group">
+            <label for="reg-stu-lang">Preferred Quiz Language</label>
+            <select id="reg-stu-lang" class="select">
+              ${state.languages
+                .map((l) => `<option value="${esc(l.id)}">${esc(l.english)} (${esc(l.name)})</option>`)
+                .join("")}
+            </select>
+          </div>
+        </div>`
+      : `
+        <div class="field-group">
+          <label for="reg-tch-name">Full Name *</label>
+          <input id="reg-tch-name" class="input" type="text" maxlength="80" placeholder="e.g., Dr. Ramesh Kulkarni" required>
+        </div>
+        <div class="form-two-col">
+          <div class="field-group">
+            <label for="reg-tch-subject">Subject *</label>
+            <input id="reg-tch-subject" class="input" list="subject-suggestions" maxlength="60" placeholder="e.g., Mathematics" required>
+            <datalist id="subject-suggestions">
+              <option value="Mathematics"><option value="Science"><option value="English">
+              <option value="Hindi"><option value="Kannada"><option value="Tamil">
+              <option value="General Knowledge"><option value="Computer Science">
+            </datalist>
+          </div>
+          <div class="field-group">
+            <label for="reg-tch-email">Email Address *</label>
+            <input id="reg-tch-email" class="input" type="email" maxlength="120" placeholder="e.g., ramesh@school.edu.in" required>
+          </div>
+        </div>
+        <div class="form-two-col">
+          <div class="field-group">
+            <label for="reg-tch-dept">Department / School (Optional)</label>
+            <input id="reg-tch-dept" class="input" type="text" maxlength="60" placeholder="e.g., STEM Department">
+          </div>
+          <div class="field-group">
+            <label for="reg-tch-phone">Phone Number (Optional)</label>
+            <input id="reg-tch-phone" class="input" type="tel" maxlength="25" placeholder="e.g., +91 99000 12345">
+          </div>
+        </div>`;
+
+    const activeProfileCard = u
+      ? `<section class="card" style="margin-bottom:18px;">
+          <div class="section-head" style="margin-bottom:12px;">
+            <h2 style="font-size:1.12rem;">✅ Active Account</h2>
+            <button id="sign-out-btn" class="btn btn-ghost btn-sm" type="button">Sign Out</button>
+          </div>
+          <div class="profile-summary-box" style="margin-bottom:14px;">
+            <div class="profile-kv"><span>Role</span><strong>${u.role === "teacher" ? "👩‍🏫 Teacher" : "🎓 Student"}</strong></div>
+            <div class="profile-kv"><span>Full Name</span><strong>${esc(u.full_name)}</strong></div>
+            ${
+              u.role === "student"
+                ? `<div class="profile-kv"><span>Class</span><strong>${esc(u.student_class)}${u.section ? ` (${esc(u.section)})` : ""}</strong></div>
+                   <div class="profile-kv"><span>USN / Roll No</span><strong><code>${esc(u.usn_roll)}</code></strong></div>`
+                : `<div class="profile-kv"><span>Subject</span><strong>${esc(u.subject)}</strong></div>
+                   ${u.department ? `<div class="profile-kv"><span>Department</span><strong>${esc(u.department)}</strong></div>` : ""}`
+            }
+            <div class="profile-kv"><span>Email</span><strong>${esc(u.email)}</strong></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${
+              u.role === "teacher"
+                ? `<button id="reg-goto-students-btn" class="btn btn-primary btn-sm" type="button">👨‍🎓 View Students Details →</button>
+                   <button id="reg-goto-dash-btn" class="btn btn-ghost btn-sm" type="button">📊 Teacher Dashboard</button>`
+                : `<button id="reg-goto-quiz-btn" class="btn btn-primary btn-sm" type="button">🎙️ Start Student Quiz →</button>
+                   <button id="reg-goto-doubts-btn" class="btn btn-ghost btn-sm" type="button">🙋 Ask a Doubt</button>`
+            }
+          </div>
+        </section>`
+      : "";
+
+    const loginCardHtml = `
+      <section class="card" style="${!u ? "border-color: color-mix(in srgb, var(--brand) 38%, var(--line));" : ""}">
+        <h2 style="margin:0 0 8px; font-family:var(--font-display); font-size:1.18rem;">🔑 Sign In to Your Account</h2>
+        <p style="margin:0 0 14px; font-size:0.86rem; color:var(--ink-muted);">
+          Sign in with your registered email address or try a sample Student / Teacher account.
+        </p>
+        <form id="login-form" class="form-grid">
+          <div class="field-group">
+            <label for="login-email-input">Registered Email</label>
+            <input id="login-email-input" class="input" type="email" placeholder="e.g., aarav.sharma@school.edu.in" required>
+          </div>
+          <button class="btn btn-primary" type="submit">Sign In →</button>
+        </form>
+        <div style="margin-top:14px; padding-top:14px; border-top:1px dashed var(--line);">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--ink-muted); text-transform:uppercase; margin-bottom:8px;">Quick Demo Accounts</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm quick-login-btn" type="button" data-email="aarav.sharma@school.edu.in">🎓 Aarav (Student)</button>
+            <button class="btn btn-ghost btn-sm quick-login-btn" type="button" data-email="meena.math@school.edu.in">👩‍🏫 Meena Ma'am (Teacher)</button>
+          </div>
+        </div>
+      </section>`;
+
+    const registerCardHtml = `
+      <section class="card">
+        <h2 style="margin:0 0 12px; font-family:var(--font-display); font-size:1.18rem;">
+          ${u ? "📝 Register New Student or Teacher" : "📝 New User? Create Account"}
+        </h2>
+        <div class="role-switch" role="tablist" aria-label="Registration role">
+          <button id="role-btn-student" class="role-card-btn ${isStudent ? "active" : ""}" type="button">
+            <strong>🎓 Register as Student</strong>
+            <span>Full Name • Class • USN / Roll No • Email</span>
+          </button>
+          <button id="role-btn-teacher" class="role-card-btn ${!isStudent ? "active" : ""}" type="button">
+            <strong>👩‍🏫 Register as Teacher</strong>
+            <span>Name • Subject • Email • Student Directory</span>
+          </button>
+        </div>
+
+        <form id="register-form" class="form-grid">
+          ${formFieldsHtml}
+          <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+            <button class="btn btn-accent" type="submit">
+              ${isStudent ? "Complete Student Registration →" : "Complete Teacher Registration →"}
+            </button>
+          </div>
+        </form>
+      </section>`;
+
+    root.innerHTML = `
+      <div class="dash-header">
+        <div>
+          <h1>${u ? "Classroom Registration & Accounts" : "Welcome to Bolo Quiz — Login"}</h1>
+          <div style="color:var(--ink-muted); font-size:0.95rem;">
+            ${
+              u
+                ? "Teachers can register new Students (Full Name, Class, USN/Roll No, Email) or Teachers (Name, Subject, Email)"
+                : "Sign in to your Student or Teacher account, or register below to get started"
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-grid">
+        ${u ? `${registerCardHtml}<div>${activeProfileCard}${loginCardHtml}</div>` : `${loginCardHtml}${registerCardHtml}`}
+      </div>
+    `;
+
+    document.getElementById("role-btn-student")?.addEventListener("click", () => {
+      state.registerRole = "student";
+      renderRegister();
+    });
+    document.getElementById("role-btn-teacher")?.addEventListener("click", () => {
+      state.registerRole = "teacher";
+      renderRegister();
+    });
+
+    document.getElementById("register-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const wasTeacherSession = isTeacher();
+      try {
+        if (state.registerRole === "student") {
+          const user = await API.registerStudent({
+            full_name: document.getElementById("reg-stu-name").value,
+            student_class: document.getElementById("reg-stu-class").value,
+            usn_roll: document.getElementById("reg-stu-usn").value,
+            email: document.getElementById("reg-stu-email").value,
+            section: document.getElementById("reg-stu-section").value,
+            phone: document.getElementById("reg-stu-phone").value,
+            preferred_lang: document.getElementById("reg-stu-lang").value,
+          });
+          if (wasTeacherSession) {
+            showToast(`Student ${user.full_name} (${user.usn_roll}) registered!`);
+            state.view = "students";
+            render();
+            await loadStudentsView();
+          } else {
+            setCurrentUser(user);
+            await refreshGlobalBadges();
+            showToast(`Welcome ${user.full_name}! Student registration complete.`);
+            state.view = "home";
+            render();
+          }
+        } else {
+          const user = await API.registerTeacher({
+            full_name: document.getElementById("reg-tch-name").value,
+            subject: document.getElementById("reg-tch-subject").value,
+            email: document.getElementById("reg-tch-email").value,
+            department: document.getElementById("reg-tch-dept").value,
+            phone: document.getElementById("reg-tch-phone").value,
+          });
+          if (wasTeacherSession) {
+            showToast(`Teacher ${user.full_name} registered!`);
+            e.target.reset();
+          } else {
+            setCurrentUser(user);
+            await refreshGlobalBadges();
+            showToast(`Welcome ${user.full_name}! Opening Teacher Dashboard.`);
+            state.view = "teacher";
+            render();
+            await loadDashboard();
+            syncLiveRefresh();
+          }
+        }
+      } catch (err) {
+        showToast("Registration failed: " + err.message);
+      }
+    });
+
+    async function doLogin(email) {
+      try {
+        const user = await API.loginByEmail(email);
+        setCurrentUser(user);
+        await refreshGlobalBadges();
+        showToast(`Signed in as ${user.full_name} (${user.role})`);
+        if (user.role === "teacher") {
+          state.view = "teacher";
+          render();
+          await loadDashboard();
+          syncLiveRefresh();
+        } else {
+          state.view = "home";
+          render();
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    document.getElementById("login-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email-input").value;
+      await doLogin(email);
+    });
+
+    root.querySelectorAll(".quick-login-btn").forEach((btn) => {
+      btn.addEventListener("click", () => doLogin(btn.dataset.email));
+    });
+
+    document.getElementById("sign-out-btn")?.addEventListener("click", () => {
+      setCurrentUser(null);
+      showToast("Signed out.");
+      renderRegister();
+    });
+    document.getElementById("reg-goto-students-btn")?.addEventListener("click", async () => {
+      state.view = "students";
+      render();
+      await loadStudentsView();
+    });
+    document.getElementById("reg-goto-dash-btn")?.addEventListener("click", async () => {
+      state.view = "teacher";
+      render();
+      await loadDashboard();
+      syncLiveRefresh();
+    });
+    document.getElementById("reg-goto-quiz-btn")?.addEventListener("click", () => {
+      state.view = "home";
+      render();
+    });
+    document.getElementById("reg-goto-doubts-btn")?.addEventListener("click", async () => {
+      state.view = "doubts";
+      render();
+      await loadDoubtsView();
+    });
+  }
+
+  function renderRanking() {
+    const data = state.rankingData;
+    const teacher = isTeacher();
+    const currentClass = teacher
+      ? state.teacherRankingClass
+      : state.currentUser?.student_class || "all";
+
+    if (!data) {
+      root.innerHTML = `<div class="card">Loading class ranking...</div>`;
+      return;
+    }
+
+    const classes = data.available_classes || [];
+    const list = data.rankings || [];
+    const currentUserName = (state.currentUser?.full_name || "").trim().toLowerCase();
+
+    const rows = list.length
+      ? list
+          .map((s) => {
+            const isSelf = isStudent() && s.student_name.trim().toLowerCase() === currentUserName;
+            const medal = s.rank === 1 ? "🥇" : s.rank === 2 ? "🥈" : s.rank === 3 ? "🥉" : `#${s.rank}`;
+            return `
+            <tr class="${isSelf ? "row-self" : ""}">
+              <td><span class="rank-chip">${medal}</span></td>
+              <td>
+                <strong>${esc(s.student_name)}</strong>
+                ${isSelf ? `<span class="tag" style="margin-left:6px;">You</span>` : ""}
+              </td>
+              <td><code>${esc(s.usn_roll)}</code></td>
+              <td>${esc(s.student_class)}${s.section ? ` (${esc(s.section)})` : ""}</td>
+              <td><strong>${s.points} pts</strong></td>
+              <td>${s.accuracy_pct}% <small style="color:var(--ink-muted);">(${s.correct}/${s.attempts})</small></td>
+              <td>${s.voice_pct}%</td>
+              <td><div class="badge-row-left">${(s.badges || []).map((b) => `<span class="achievement-badge">${esc(b)}</span>`).join("") || "—"}</div></td>
+            </tr>`;
+          })
+          .join("")
+      : `<tr><td colspan="8" style="text-align:center; color:var(--ink-muted); padding:24px;">No students found in this class yet.</td></tr>`;
+
+    root.innerHTML = `
+      <div class="dash-header">
+        <div>
+          <h1>🏆 ${teacher ? (currentClass === "all" ? "All Classes Ranking" : `${esc(currentClass)} Ranking`) : `${esc(currentClass)} Student Ranking`}</h1>
+          <div style="color:var(--ink-muted); font-size:0.95rem;">
+            ${
+              teacher
+                ? "Select any class below to view its student leaderboard & badges"
+                : `Showing classmates in ${esc(currentClass)} only — earn points by answering accurately and speaking aloud!`
+            }
+          </div>
+        </div>
+        <div class="dash-controls">
+          ${
+            teacher
+              ? `<select id="ranking-class-select" class="select" style="width:auto; min-width:170px;">
+                  <option value="all" ${state.teacherRankingClass === "all" ? "selected" : ""}>All Classes</option>
+                  ${classes
+                    .map(
+                      (c) =>
+                        `<option value="${esc(c)}" ${state.teacherRankingClass === c ? "selected" : ""}>${esc(c)}</option>`
+                    )
+                    .join("")}
+                </select>`
+              : `<span class="stat-pill">🔒 ${esc(currentClass)} Only</span>`
+          }
+          <button id="refresh-ranking-btn" class="btn btn-ghost btn-sm" type="button">↻ Refresh</button>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="table-wrap">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Student</th>
+                <th>USN / Roll No</th>
+                <th>Class</th>
+                <th>Points</th>
+                <th>Accuracy</th>
+                <th>Voice %</th>
+                <th>Badges</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </section>
+    `;
+
+    document.getElementById("ranking-class-select")?.addEventListener("change", async (e) => {
+      state.teacherRankingClass = e.target.value;
+      await loadRankingView();
+    });
+    document.getElementById("refresh-ranking-btn")?.addEventListener("click", loadRankingView);
+  }
+
+  function renderStudyDetails() {
+    const data = state.studyDetailsData;
+    if (!data) {
+      root.innerHTML = `<div class="card">Loading your study details...</div>`;
+      return;
+    }
+
+    const stu = data.student || {};
+    const s = data.summary || {};
+    const total = s.total_attempts || 0;
+    const voiceShare = total ? Math.round((s.voice_attempts / total) * 100) : 0;
+    const tapShare = total ? Math.round((s.tap_attempts / total) * 100) : 0;
+    const typeShare = total ? Math.round((s.type_attempts / total) * 100) : 0;
+
+    const topicBars = (data.topics_studied || []).length
+      ? data.topics_studied
+          .map(
+            (t) => `
+          <div>
+            <div class="bar-row-head">
+              <span>${esc(t.topic)} <span class="tag diff">${esc(t.mastery_label)}</span></span>
+              <span>${t.accuracy_pct}% (${t.correct}/${t.attempts} • ${t.questions_practiced} question(s))</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${t.accuracy_pct}%"></div></div>
+          </div>`
+          )
+          .join("")
+      : `<p style="color:var(--ink-muted); margin:0;">No topics studied yet. Complete a quiz to see your subject mastery!</p>`;
+
+    const langRows = (data.languages_studied || []).length
+      ? data.languages_studied
+          .map(
+            (l) => `
+          <div class="mini-row">
+            <div>
+              <strong>${esc(l.name)} (${esc(l.english)})</strong>
+              <div style="font-size:0.78rem; color:var(--ink-muted);">${l.attempts} attempt(s) • ${l.voice_pct}% spoken aloud</div>
+            </div>
+            <span class="tag">${l.accuracy_pct}% acc</span>
+          </div>`
+          )
+          .join("")
+      : `<p style="color:var(--ink-muted); margin:0;">No languages practiced yet.</p>`;
+
+    const studiedQuestionsRows = (data.studied_questions || []).length
+      ? data.studied_questions
+          .map(
+            (q, idx) => `
+          <div class="review-item">
+            <div style="flex:1;">
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
+                <span class="tag">${esc(q.lang_english)} • ${esc(q.topic)}</span>
+                <span class="mode-pill">${q.attempts} attempt(s)</span>
+                <span style="font-size:0.78rem; color:var(--ink-muted);">${formatRelTime(q.last_studied_at)}</span>
+              </div>
+              <div style="font-weight:700; margin-bottom:4px;">${idx + 1}. ${esc(q.question_text)}</div>
+              <div style="font-size:0.84rem; color:var(--ink-muted);">
+                Last response: <strong>“${esc(q.last_spoken_text)}”</strong> (${esc(q.last_mode)})
+              </div>
+              ${
+                q.explanation
+                  ? `<div style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;">💡 ${esc(q.explanation)}</div>`
+                  : ""
+              }
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+              <span class="review-badge ${q.status === "Mastered" ? "ok" : "no"}">
+                ${q.status === "Mastered" ? "✓ Mastered" : "🔁 Needs Revision"}
+              </span>
+              ${
+                q.explanation
+                  ? `<button class="btn btn-ghost btn-sm study-listen-btn" type="button" data-lang="${esc(q.lang)}" data-text="${esc(q.explanation)}">🔊 Listen</button>`
+                  : ""
+              }
+            </div>
+          </div>`
+          )
+          .join("")
+      : `<div style="color:var(--ink-muted);">You haven't completed any questions yet. Head to Student Quiz to start studying!</div>`;
+
+    const doubtsRows = (data.doubts || []).length
+      ? data.doubts
+          .map(
+            (d) => `
+          <div class="mini-row" style="align-items:flex-start;">
+            <div>
+              <div style="font-size:0.86rem; font-weight:700;">“${esc(d.doubt_text)}”</div>
+              ${
+                d.reply_text
+                  ? `<div style="font-size:0.8rem; color:var(--success); margin-top:3px;">✓ ${esc(d.teacher_name)}: ${esc(d.reply_text)}</div>`
+                  : `<div style="font-size:0.78rem; color:var(--accent); margin-top:3px;">⏳ Waiting for teacher reply</div>`
+              }
+            </div>
+            <span class="tag">${esc(d.topic)}</span>
+          </div>`
+          )
+          .join("")
+      : `<div style="color:var(--ink-muted); font-size:0.9rem;">No doubts asked yet.</div>`;
+
+    root.innerHTML = `
+      <div class="dash-header">
+        <div>
+          <h1>📚 My Study Details</h1>
+          <div style="color:var(--ink-muted); font-size:0.95rem;">
+            ${esc(stu.full_name || state.studentName)}${stu.student_class ? ` • ${esc(stu.student_class)}` : ""}${stu.usn_roll ? ` • ${esc(stu.usn_roll)}` : ""} — Track how you study, topics covered & concepts mastered
+          </div>
+        </div>
+        <div class="dash-controls">
+          <button id="study-start-quiz-btn" class="btn btn-primary btn-sm" type="button">🎙️ Practice Quiz →</button>
+          <button id="study-refresh-btn" class="btn btn-ghost btn-sm" type="button">↻ Refresh</button>
+        </div>
+      </div>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Class Rank & Points</div>
+          <div class="kpi-value" style="color:var(--brand);">${s.class_rank ? `#${s.class_rank}` : "—"}</div>
+          <div class="kpi-sub">${s.points || 0} pts${s.class_total_students ? ` out of ${s.class_total_students} in class` : ""}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Overall Accuracy</div>
+          <div class="kpi-value" style="color:var(--success);">${s.accuracy_pct || 0}%</div>
+          <div class="kpi-sub">${s.correct_attempts || 0}/${total} correct answers</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">How You Study (Voice)</div>
+          <div class="kpi-value" style="color:var(--accent);">${s.voice_pct || 0}%</div>
+          <div class="kpi-sub">${s.voice_attempts || 0} spoken • ${s.tap_attempts || 0} tap • ${s.type_attempts || 0} typed</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Study Time</div>
+          <div class="kpi-value">${s.total_study_time_sec || 0}s</div>
+          <div class="kpi-sub">Avg ${((s.avg_response_ms || 0) / 1000).toFixed(1)}s per question</div>
+        </div>
+      </section>
+
+      <section class="dash-two-col">
+        <div class="card">
+          <h2 style="margin:0; font-family:var(--font-display); font-size:1.15rem;">🧠 How You Study (Learning Style)</h2>
+          <div class="bar-list">
+            <div>
+              <div class="bar-row-head"><span>🎙️ Speaking Aloud (Voice)</span><span>${voiceShare}% (${s.voice_attempts || 0})</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${voiceShare}%"></div></div>
+            </div>
+            <div>
+              <div class="bar-row-head"><span>👆 Multiple-Choice Tap</span><span>${tapShare}% (${s.tap_attempts || 0})</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${tapShare}%"></div></div>
+            </div>
+            <div>
+              <div class="bar-row-head"><span>⌨️ Typed Answers</span><span>${typeShare}% (${s.type_attempts || 0})</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${typeShare}%"></div></div>
+            </div>
+          </div>
+          ${
+            (s.badges || []).length
+              ? `<div class="badge-row-left" style="margin-top:14px;">${s.badges
+                  .map((b) => `<span class="achievement-badge">${esc(b)}</span>`)
+                  .join("")}</div>`
+              : ""
+          }
+          <div class="study-tips-list">
+            ${(data.recommendations || []).map((r) => `<div class="study-tip">💡 ${esc(r)}</div>`).join("")}
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin:0; font-family:var(--font-display); font-size:1.15rem;">📖 What You Studied (By Topic)</h2>
+          <div class="bar-list">${topicBars}</div>
+          <h3 style="margin:20px 0 10px; font-family:var(--font-display); font-size:1rem;">🌐 Languages Practiced</h3>
+          <div class="mini-list" style="margin-top:0;">${langRows}</div>
+        </div>
+      </section>
+
+      <section class="card" style="margin-bottom:20px;">
+        <div class="section-head">
+          <h2>📝 Studied Questions & Revision Notes</h2>
+          <span>${(data.studied_questions || []).length} unique question(s) studied</span>
+        </div>
+        <div class="review-list" style="margin:0;">${studiedQuestionsRows}</div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>🙋 Your Doubts & Teacher Explanations</h2>
+          <button id="study-open-doubts-btn" class="btn btn-ghost btn-sm" type="button">Ask a Doubt →</button>
+        </div>
+        <div class="mini-list" style="margin-top:0;">${doubtsRows}</div>
+      </section>
+    `;
+
+    document.getElementById("study-start-quiz-btn")?.addEventListener("click", () => {
+      state.view = "home";
+      render();
+    });
+    document.getElementById("study-refresh-btn")?.addEventListener("click", loadStudyDetailsView);
+    document.getElementById("study-open-doubts-btn")?.addEventListener("click", async () => {
+      state.view = "doubts";
+      render();
+      await loadDoubtsView();
+    });
+    root.querySelectorAll(".study-listen-btn").forEach((btn) => {
+      btn.addEventListener("click", () => speakDoubtOrReply(btn.dataset.lang, btn.dataset.text));
     });
   }
 

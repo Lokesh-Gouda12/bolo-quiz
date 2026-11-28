@@ -57,4 +57,32 @@ const API = {
     API.post(`/doubts/${encodeURIComponent(doubtId)}/pin`, {}),
   suggestDoubtReply: (doubtId) =>
     API.get(`/doubts/${encodeURIComponent(doubtId)}/suggest-reply`),
+  registerStudent: (payload) => API.post("/auth/register/student", payload),
+  registerTeacher: (payload) => API.post("/auth/register/teacher", payload),
+  loginByEmail: (email) => API.post("/auth/login", { email }),
+  teachers: () => API.get("/users/teachers"),
+  students: ({ search = "", student_class = "all" } = {}) => {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    if (student_class && student_class !== "all") params.set("student_class", student_class);
+    const qs = params.toString();
+    return API.get("/students" + (qs ? "?" + qs : ""));
+  },
+  studentDetail: (studentId) => API.get(`/students/${encodeURIComponent(studentId)}`),
+  exportStudentsCsvUrl: ({ search = "", student_class = "all" } = {}) => {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    if (student_class && student_class !== "all") params.set("student_class", student_class);
+    const qs = params.toString();
+    return "/api/students/export" + (qs ? "?" + qs : "");
+  },
+  ranking: (student_class = "all") =>
+    API.get(
+      "/ranking" +
+        (student_class && student_class !== "all"
+          ? `?student_class=${encodeURIComponent(student_class)}`
+          : "")
+    ),
+  studyDetails: (student_name) =>
+    API.get(`/study-details?student_name=${encodeURIComponent(student_name)}`),
 };
