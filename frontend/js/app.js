@@ -1,19 +1,2094 @@
-async function init() {
-  const status = document.getElementById("status");
-  try {
-    await API.health();
-    status.textContent = "Server connected.";
-    const langs = await API.languages();
-    const box = document.getElementById("langs");
-    langs.forEach((l) => {
-      const b = document.createElement("button");
-      b.className = "lang";
-      b.textContent = l.name;
-      b.onclick = () => alert("Quiz screen coming next: " + l.english);
-      box.appendChild(b);
-    });
-  } catch (e) {
-    status.textContent = "Cannot reach the server. Is the backend running?";
+// Bolo Quiz SPA controller: Student Voice Quiz + Doubt Desk + Results + Teacher Dashboard.
+(() => {
+  const root = document.getElementById("app-root");
+  const navStudent = document.getElementById("nav-student");
+  const navDoubts = document.getElementById("nav-doubts");
+  const navTeacher = document.getElementById("nav-teacher");
+  const navDoubtsBadge = document.getElementById("nav-doubts-badge");
+  const navTeacherBadge = document.getElementById("nav-teacher-badge");
+  const brandHome = document.getElementById("brand-home");
+  const serverPill = document.getElementById("server-pill");
+  const serverPillText = document.getElementById("server-pill-text");
+  const themeToggle = document.getElementById("theme-toggle");
+  const themeIcon = document.getElementById("theme-icon");
+  const toastEl = document.getElementById("toast");
+
+  const state = {
+    view: "home", // "home" | "quiz" | "results" | "doubts" | "teacher"
+    connected: false,
+    languages: [],
+    studentName: localStorage.getItem("bolo_student_name") || "Aarav",
+    teacherName: localStorage.getItem("bolo_teacher_name") || "Meena Ma'am",
+    pack: "core",
+    topic: "all",
+    selectedLang: null,
+    questions: [],
+    currentIndex: 0,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    results: [],
+    answered: false,
+    lastCheck: null,
+    lastSpoken: "",
+    lastMode: "voice",
+    hintVisible: false,
+    voiceOnlyMode: false,
+    slowAudio: false,
+    isListening: false,
+    dictatingKey: null,
+    transcriptText: "",
+    questionStartAt: 0,
+    questionFaqs: [],
+    doubts: [],
+    homeFaqs: [],
+    doubtFilterStatus: "all",
+    doubtFilterLang: "all",
+    doubtMineOnly: false,
+    doubtForm: {
+      lang: "hi",
+      topic: "Math",
+      question_id: "",
+      doubt_text: "",
+      input_mode: "type",
+      questionsCache: [],
+    },
+    doubtModalOpen: false,
+    doubtModalDraft: null,
+    teacherFilterLang: "all",
+    teacherTab: "overview", // "overview" | "doubts" | "leaderboard"
+    teacherDoubtFilter: "open", // "open" | "all" | "answered"
+    teacherAutoRefresh: false,
+    teacherReplyDrafts: {},
+    dashboardData: null,
+    modalOpen: false,
+    heroDemoIdx: 0,
+  };
+
+  const HERO_DEMOS = [
+    { lang: "Hindi (hi-IN)", spoken: '"jawab aath hai"', token: "aath", result: "Matched 8 ✓" },
+    { lang: "Kannada (kn-IN)", spoken: '"uttara yentu"', token: "yentu", result: "Matched 8 ✓" },
+    { lang: "Tamil (ta-IN)", spoken: '"vidai ettu"', token: "ettu", result: "Matched 8 ✓" },
+    { lang: "English (en-IN)", spoken: '"it is photosynthesis"', token: "photosynthesis", result: "Matched ✓" },
+  ];
+
+  let liveRefreshTimer = null;
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
-}
-init();
+
+  function langMetaById(id) {
+    return state.languages.find((l) => l.id === id) || {
+      id,
+      name: id?.toUpperCase() || "",
+      english: id || "English",
+      speech_code: "en-IN",
+    };
+  }
+
+  function formatRelTime(isoStr) {
+    if (!isoStr) return "";
+    const diffSec = Math.max(0, Math.round((Date.now() - new Date(isoStr).getTime()) / 1000));
+    if (diffSec < 60) return "just now";
+    const mins = Math.round(diffSec / 60);
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.round(mins / 60);
+    return `${hrs}h ago`;
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    themeIcon.textContent = theme === "dark" ? "☀️" : "🌙";
+    localStorage.setItem("bolo_theme", theme);
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem("bolo_theme");
+    if (saved) {
+      applyTheme(saved);
+    } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      applyTheme("dark");
+    } else {
+      applyTheme("light");
+    }
+  }
+
+  themeToggle?.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme");
+    applyTheme(current === "dark" ? "light" : "dark");
+  });
+
+  function stopLiveRefresh() {
+    if (liveRefreshTimer) {
+      clearInterval(liveRefreshTimer);
+      liveRefreshTimer = null;
+    }
+  }
+
+  function syncLiveRefresh() {
+    stopLiveRefresh();
+    if (state.view === "teacher" && state.teacherAutoRefresh) {
+      liveRefreshTimer = setInterval(() => {
+        loadDashboard({ silent: true });
+      }, 5000);
+    }
+  }
+
+  function stopAllVoice() {
+    Speech.stopListening();
+    state.isListening = false;
+    state.dictatingKey = null;
+  }
+
+  function updateNavTabs() {
+    navStudent.classList.toggle("active", state.view === "home" || state.view === "quiz" || state.view === "results");
+    navDoubts.classList.toggle("active", state.view === "doubts");
+    navTeacher.classList.toggle("active", state.view === "teacher");
+
+    const openDoubts = state.dashboardData?.open_doubts_count ?? state.doubts.filter((d) => d.status === "open").length;
+    const totalDoubts = state.dashboardData?.total_doubts_count ?? state.doubts.length;
+
+    if (navDoubtsBadge) {
+      navDoubtsBadge.hidden = totalDoubts <= 0;
+      navDoubtsBadge.textContent = String(totalDoubts);
+    }
+    if (navTeacherBadge) {
+      navTeacherBadge.hidden = openDoubts <= 0;
+      navTeacherBadge.textContent = String(openDoubts);
+    }
+  }
+
+  function setServerStatus(online) {
+    state.connected = online;
+    serverPill.classList.remove("checking", "online", "offline");
+    serverPill.classList.add(online ? "online" : "offline");
+    serverPillText.textContent = online ? "Live API" : "Offline";
+  }
+
+  async function refreshGlobalBadges() {
+    try {
+      const [summary, doubts, faqs] = await Promise.all([
+        API.dashboardSummary("all"),
+        API.doubts(),
+        API.doubts({ faq_only: true }),
+      ]);
+      state.dashboardData = summary;
+      state.doubts = doubts;
+      state.homeFaqs = faqs;
+      updateNavTabs();
+    } catch (_) {}
+  }
+
+  async function bootstrap() {
+    initTheme();
+    try {
+      await API.health();
+      setServerStatus(true);
+      state.languages = await API.languages();
+      if (state.languages.length && !state.languages.some((l) => l.id === state.doubtForm.lang)) {
+        state.doubtForm.lang = state.languages[0].id;
+      }
+      await refreshGlobalBadges();
+      await loadDoubtFormQuestions(state.doubtForm.lang);
+    } catch (err) {
+      setServerStatus(false);
+    }
+    render();
+  }
+
+  async function loadDoubtFormQuestions(langId) {
+    try {
+      state.doubtForm.questionsCache = await API.quiz(langId, { pack: "all", topic: "all" });
+    } catch (_) {
+      state.doubtForm.questionsCache = [];
+    }
+  }
+
+  async function loadDoubtsView() {
+    try {
+      state.doubts = await API.doubts({
+        lang: state.doubtFilterLang,
+        status: state.doubtFilterStatus === "faq" ? "answered" : state.doubtFilterStatus,
+        student_name: state.doubtMineOnly ? state.studentName.trim() : "",
+        faq_only: state.doubtFilterStatus === "faq",
+      });
+      updateNavTabs();
+      render();
+    } catch (err) {
+      showToast("Could not load doubts: " + err.message);
+    }
+  }
+
+  async function loadQuestionFaqs(langId, questionId) {
+    state.questionFaqs = [];
+    try {
+      const list = await API.doubts({ lang: langId, status: "answered", question_id: questionId });
+      state.questionFaqs = list;
+      if (state.view === "quiz") render();
+    } catch (_) {}
+  }
+
+  async function loadDashboard({ silent = false } = {}) {
+    try {
+      const [summary, doubts] = await Promise.all([
+        API.dashboardSummary(state.teacherFilterLang),
+        API.doubts({ lang: state.teacherFilterLang }),
+      ]);
+      state.dashboardData = summary;
+      state.doubts = doubts;
+      updateNavTabs();
+      render();
+    } catch (err) {
+      if (!silent) showToast("Could not load dashboard data: " + err.message);
+    }
+  }
+
+  navStudent.addEventListener("click", () => {
+    stopAllVoice();
+    stopLiveRefresh();
+    state.view = "home";
+    render();
+  });
+
+  brandHome.addEventListener("click", () => {
+    stopAllVoice();
+    stopLiveRefresh();
+    state.view = "home";
+    render();
+  });
+
+  navDoubts.addEventListener("click", async () => {
+    stopAllVoice();
+    stopLiveRefresh();
+    state.view = "doubts";
+    render();
+    await loadDoubtsView();
+  });
+
+  navTeacher.addEventListener("click", async () => {
+    stopAllVoice();
+    state.view = "teacher";
+    render();
+    await loadDashboard();
+    syncLiveRefresh();
+  });
+
+  async function startQuiz(langObj, customQuestionSet = null) {
+    stopAllVoice();
+    stopLiveRefresh();
+    state.selectedLang = langObj;
+    try {
+      let qs = customQuestionSet;
+      if (!qs) {
+        qs = await API.quiz(langObj.id, { pack: state.pack, topic: state.topic });
+        if (!qs.length) {
+          showToast("No questions match that topic yet — loading full set.");
+          state.topic = "all";
+          qs = await API.quiz(langObj.id, { pack: "all", topic: "all" });
+        }
+      }
+      state.questions = qs;
+      state.currentIndex = 0;
+      state.score = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.results = [];
+      state.answered = false;
+      state.lastCheck = null;
+      state.lastSpoken = "";
+      state.hintVisible = false;
+      state.transcriptText = "";
+      state.questionStartAt = Date.now();
+      state.view = "quiz";
+      render();
+      if (state.questions[0]) {
+        loadQuestionFaqs(langObj.id, state.questions[0].id);
+      }
+    } catch (err) {
+      showToast("Failed to start quiz: " + err.message);
+    }
+  }
+
+  async function submitAnswer(answerText, inputMode) {
+    if (state.answered) return;
+    const trimmed = (answerText || "").trim();
+    if (!trimmed) {
+      showToast("Please speak, type, or tap an answer first.");
+      return;
+    }
+    stopAllVoice();
+    const q = state.questions[state.currentIndex];
+    const elapsedMs = Math.max(200, Date.now() - state.questionStartAt);
+
+    try {
+      const res = await API.check(state.selectedLang.id, q.id, trimmed);
+      state.answered = true;
+      state.lastCheck = res;
+      state.lastSpoken = trimmed;
+      state.lastMode = inputMode;
+      state.transcriptText = trimmed;
+
+      if (res.correct) {
+        state.streak += 1;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+        state.score += 10 + (state.streak > 1 ? (state.streak - 1) * 2 : 0);
+        Confetti.burst(42);
+      } else {
+        state.streak = 0;
+      }
+      Speech.playChime(res.correct);
+
+      state.results.push({
+        question: q,
+        spoken: trimmed,
+        mode: inputMode,
+        correct: res.correct,
+        explanation: res.explanation,
+        correctAnswer: res.correct_answer,
+        elapsedMs,
+      });
+
+      API.logAttempt({
+        student_name: state.studentName.trim() || "Guest Student",
+        lang: state.selectedLang.id,
+        question_id: q.id,
+        spoken_text: trimmed,
+        input_mode: inputMode,
+        correct: res.correct,
+        response_time_ms: elapsedMs,
+      })
+        .then(() => refreshGlobalBadges())
+        .catch(() => {});
+
+      render();
+    } catch (err) {
+      showToast("Error checking answer: " + err.message);
+    }
+  }
+
+  function nextQuestion() {
+    stopAllVoice();
+    if (state.currentIndex + 1 < state.questions.length) {
+      state.currentIndex += 1;
+      state.answered = false;
+      state.lastCheck = null;
+      state.lastSpoken = "";
+      state.hintVisible = false;
+      state.transcriptText = "";
+      state.questionStartAt = Date.now();
+      render();
+      const q = state.questions[state.currentIndex];
+      if (q) loadQuestionFaqs(state.selectedLang.id, q.id);
+    } else {
+      state.view = "results";
+      const correctCount = state.results.filter((r) => r.correct).length;
+      if (correctCount >= Math.ceil(state.results.length / 2)) {
+        Confetti.burst(90);
+      }
+      render();
+    }
+  }
+
+  function toggleQuizMic() {
+    if (state.answered) return;
+    if (state.isListening && !state.dictatingKey) {
+      stopAllVoice();
+      render();
+      return;
+    }
+    if (!Speech.isRecognitionSupported()) {
+      showToast("Browser mic unsupported here — try the sample voice chips or text input!");
+      return;
+    }
+    stopAllVoice();
+    state.isListening = true;
+    state.transcriptText = "Listening...";
+    render();
+
+    Speech.startListening({
+      langCode: state.selectedLang.speech_code,
+      onInterim: (txt) => {
+        state.transcriptText = txt;
+        const box = document.getElementById("live-transcript");
+        if (box) box.textContent = txt;
+      },
+      onResult: (finalTxt) => {
+        state.isListening = false;
+        submitAnswer(finalTxt, "voice");
+      },
+      onError: (msg) => {
+        state.isListening = false;
+        state.transcriptText = "";
+        showToast(msg);
+        render();
+      },
+      onEnd: () => {
+        if (state.isListening && !state.dictatingKey) {
+          state.isListening = false;
+          render();
+        }
+      },
+    });
+  }
+
+  // Shared voice dictation helper for Student Doubts & Teacher Replies
+  function toggleDictation({ key, langCode, onText }) {
+    if (state.dictatingKey === key) {
+      stopAllVoice();
+      render();
+      return;
+    }
+    if (!Speech.isRecognitionSupported()) {
+      showToast("Browser mic unsupported here — please type your message instead.");
+      return;
+    }
+    stopAllVoice();
+    state.isListening = true;
+    state.dictatingKey = key;
+    render();
+
+    Speech.startListening({
+      langCode: langCode || "en-IN",
+      onResult: (finalTxt) => {
+        state.isListening = false;
+        state.dictatingKey = null;
+        onText(finalTxt);
+        render();
+      },
+      onError: (msg) => {
+        state.isListening = false;
+        state.dictatingKey = null;
+        showToast(msg);
+        render();
+      },
+      onEnd: () => {
+        if (state.dictatingKey === key) {
+          state.isListening = false;
+          state.dictatingKey = null;
+          render();
+        }
+      },
+    });
+  }
+
+  function openDoubtModalForQuestion(question, spokenAnswer = "") {
+    stopAllVoice();
+    const langId = state.selectedLang?.id || "en";
+    state.doubtModalDraft = {
+      lang: langId,
+      topic: question.topic || "General",
+      question_id: question.id,
+      question_text: question.text,
+      student_answer: spokenAnswer || "",
+      doubt_text: "",
+      input_mode: "type",
+    };
+    state.doubtModalOpen = true;
+    render();
+  }
+
+  async function speakDoubtOrReply(langId, text) {
+    const meta = langMetaById(langId);
+    const res = await Speech.speakSmart({
+      nativeText: text,
+      phoneticText: text,
+      langCode: meta.speech_code || "en-IN",
+      langId,
+      slow: state.slowAudio,
+    });
+    if (!res.ok) showToast("Speech playback unavailable in this browser.");
+  }
+
+  function renderDoubtModal() {
+    if (!state.doubtModalOpen || !state.doubtModalDraft) return "";
+    const draft = state.doubtModalDraft;
+    const langMeta = langMetaById(draft.lang);
+    const isMicOn = state.dictatingKey === "modal_doubt";
+
+    return `
+      <div class="modal-backdrop" id="doubt-modal">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="doubt-modal-title">
+          <div class="modal-head">
+            <h2 id="doubt-modal-title">🙋 Ask Your Teacher a Doubt</h2>
+            <button id="close-doubt-modal-btn" class="icon-btn" type="button" aria-label="Close">✕</button>
+          </div>
+          <div class="doubt-context">
+            <div><strong>Question (${esc(langMeta.english)} • ${esc(draft.topic)}):</strong> ${esc(draft.question_text)}</div>
+            ${draft.student_answer ? `<div style="margin-top:4px;">Your answer: <code>${esc(draft.student_answer)}</code></div>` : ""}
+          </div>
+          <form id="quiz-doubt-form" class="form-grid">
+            <div class="field-group">
+              <label for="md-student-name">Your Name</label>
+              <input id="md-student-name" class="input" type="text" maxlength="40" value="${esc(state.studentName)}" required>
+            </div>
+            <div class="field-group">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                <label for="md-doubt-text" style="margin:0;">What part is confusing?</label>
+                <button id="md-voice-btn" class="btn btn-ghost btn-sm ${isMicOn ? "btn-active-pill" : ""}" type="button">
+                  ${isMicOn ? "⏹️ Listening..." : "🎙️ Speak Doubt"}
+                </button>
+              </div>
+              <textarea id="md-doubt-text" class="textarea" placeholder="e.g., Why is 8 the answer? Can you explain step-by-step?" required>${esc(draft.doubt_text)}</textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+              <button id="cancel-doubt-modal-btn" class="btn btn-ghost" type="button">Cancel</button>
+              <button class="btn btn-primary" type="submit">Send Doubt to Teacher →</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  function wireDoubtModalEvents() {
+    if (!state.doubtModalOpen) return;
+    document.getElementById("close-doubt-modal-btn")?.addEventListener("click", () => {
+      stopAllVoice();
+      state.doubtModalOpen = false;
+      render();
+    });
+    document.getElementById("cancel-doubt-modal-btn")?.addEventListener("click", () => {
+      stopAllVoice();
+      state.doubtModalOpen = false;
+      render();
+    });
+    document.getElementById("md-student-name")?.addEventListener("input", (e) => {
+      state.studentName = e.target.value;
+      localStorage.setItem("bolo_student_name", state.studentName);
+    });
+    document.getElementById("md-doubt-text")?.addEventListener("input", (e) => {
+      if (state.doubtModalDraft) state.doubtModalDraft.doubt_text = e.target.value;
+    });
+    document.getElementById("md-voice-btn")?.addEventListener("click", () => {
+      const langMeta = langMetaById(state.doubtModalDraft.lang);
+      toggleDictation({
+        key: "modal_doubt",
+        langCode: langMeta.speech_code,
+        onText: (txt) => {
+          const prev = state.doubtModalDraft.doubt_text.trim();
+          state.doubtModalDraft.doubt_text = prev ? `${prev} ${txt}` : txt;
+          state.doubtModalDraft.input_mode = "voice";
+        },
+      });
+    });
+    document.getElementById("quiz-doubt-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = (document.getElementById("md-doubt-text")?.value || "").trim();
+      if (text.length < 3) {
+        showToast("Please write or speak at least a few words for your doubt.");
+        return;
+      }
+      try {
+        await API.createDoubt({
+          student_name: state.studentName.trim() || "Guest Student",
+          lang: state.doubtModalDraft.lang,
+          topic: state.doubtModalDraft.topic,
+          question_id: state.doubtModalDraft.question_id,
+          question_text: state.doubtModalDraft.question_text,
+          student_answer: state.doubtModalDraft.student_answer,
+          doubt_text: text,
+          input_mode: state.doubtModalDraft.input_mode || "type",
+        });
+        state.doubtModalOpen = false;
+        showToast("Doubt sent to Teacher! Check Doubt Desk for the reply.");
+        await refreshGlobalBadges();
+        render();
+      } catch (err) {
+        showToast("Could not send doubt: " + err.message);
+      }
+    });
+  }
+
+  // -------------------- RENDERERS --------------------
+
+  function render() {
+    updateNavTabs();
+    if (state.view === "home") renderHome();
+    else if (state.view === "quiz") renderQuiz();
+    else if (state.view === "results") renderResults();
+    else if (state.view === "doubts") renderDoubts();
+    else if (state.view === "teacher") renderTeacher();
+  }
+
+  function renderHome() {
+    const demo = HERO_DEMOS[state.heroDemoIdx % HERO_DEMOS.length];
+
+    const offlineBanner = state.connected
+      ? ""
+      : `<div class="card" style="border-color: var(--danger); margin-bottom: 22px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div>
+            <strong style="color:var(--danger);">Backend server unreachable</strong>
+            <div style="font-size:0.9rem; color:var(--ink-muted);">Make sure FastAPI is running on port 8000 (or via Docker on :3000).</div>
+          </div>
+          <button id="retry-conn-btn" class="btn btn-primary btn-sm" type="button">Retry Connection</button>
+        </div>`;
+
+    const langCards = state.languages
+      .map(
+        (l) => `
+      <article class="lang-card">
+        <div>
+          <div class="lang-card-top">
+            <div class="lang-script">${esc(l.name)}</div>
+            <span class="lang-code-badge">${esc(l.speech_code)}</span>
+          </div>
+          <div class="lang-meta">${esc(l.english)} • ${l.question_count || 3} questions</div>
+        </div>
+        <div class="lang-greeting">${esc(l.greeting || "Speak your answer out loud.")}</div>
+        <div class="lang-actions">
+          <button class="btn btn-ghost btn-sm speak-greeting-btn" type="button" data-lang-id="${esc(l.id)}" title="Hear greeting">
+            🔊 Listen
+          </button>
+          <button class="btn btn-primary btn-sm start-quiz-btn" type="button" data-lang-id="${esc(l.id)}">
+            Start Quiz →
+          </button>
+        </div>
+      </article>`
+      )
+      .join("");
+
+    const topStars = (state.dashboardData?.leaderboard || []).slice(0, 3);
+    const starsHtml = topStars.length
+      ? topStars
+          .map(
+            (s, i) => `
+          <div class="mini-row">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="rank-chip">#${i + 1}</span>
+              <div>
+                <strong>${esc(s.student_name)}</strong>
+                <div style="font-size:0.78rem; color:var(--ink-muted);">${s.accuracy_pct}% acc • ${s.voice_pct}% voice</div>
+              </div>
+            </div>
+            <span class="tag">${s.points} pts</span>
+          </div>`
+          )
+          .join("")
+      : `<div style="color:var(--ink-muted); font-size:0.9rem;">Play a quiz to climb the classroom leaderboard!</div>`;
+
+    const faqPreview = state.homeFaqs.slice(0, 2);
+    const faqsHtml = faqPreview.length
+      ? faqPreview
+          .map(
+            (d) => `
+          <div class="mini-row" style="align-items:flex-start;">
+            <div>
+              <div style="font-size:0.86rem; font-weight:700;">“${esc(d.doubt_text)}”</div>
+              <div style="font-size:0.78rem; color:var(--success); margin-top:3px;">✓ ${esc(d.teacher_name)}: ${esc(d.reply_text)}</div>
+            </div>
+            <button class="btn btn-ghost btn-sm listen-home-faq-btn" type="button" data-lang="${esc(d.lang)}" data-text="${esc(d.reply_text)}" title="Listen">🔊</button>
+          </div>`
+          )
+          .join("")
+      : `<div style="color:var(--ink-muted); font-size:0.9rem;">Ask a question in the Doubt Desk to see teacher answers here.</div>`;
+
+    root.innerHTML = `
+      <section class="hero">
+        <div>
+          <div class="hero-badge">🎙️ Voice-First EdTech for India</div>
+          <h1>Speak your answer.<br><span class="highlight">Learn in your language.</span></h1>
+          <p class="hero-sub">
+            Students answer out loud in Hindi, Kannada, Tamil, or English — even mixing words like
+            <em>"jawab aath hai"</em>. Ask doubts to teachers anytime & track mastery live.
+          </p>
+          <div class="hero-features">
+            <span class="feature-chip">🗣️ Code-Mixed Speech</span>
+            <span class="feature-chip">🙋 Voice Doubt Desk</span>
+            <span class="feature-chip">🐢 Slow/Normal Audio</span>
+            <span class="feature-chip">🏆 Live Leaderboard</span>
+          </div>
+        </div>
+
+        <aside class="speech-demo-card" aria-label="Speech matching preview">
+          <div class="speech-demo-header">
+            <span>LIVE SPEECH ENGINE PREVIEW</span>
+            <button id="cycle-demo-btn" class="btn btn-ghost btn-sm" type="button">Next Example ↻</button>
+          </div>
+          <div class="speech-demo-bubble">
+            <span style="font-size:0.78rem; font-weight:700; color:var(--ink-muted);">${esc(demo.lang)}</span>
+            <span class="spoken-quote">${esc(demo.spoken)}</span>
+          </div>
+          <div class="pipeline-steps">
+            <div class="pipeline-step"><strong>1. Normalize</strong>Digits & script</div>
+            <div class="pipeline-step"><strong>2. Extract</strong>"${esc(demo.token)}"</div>
+            <div class="pipeline-step"><strong style="color:var(--success);">3. Verify</strong>${esc(demo.result)}</div>
+          </div>
+        </aside>
+      </section>
+
+      ${offlineBanner}
+
+      <section class="setup-bar" aria-label="Quiz settings">
+        <div class="field-group">
+          <label for="student-name-input">Student Name</label>
+          <input id="student-name-input" class="input" type="text" maxlength="40" placeholder="Enter your name" value="${esc(state.studentName)}">
+        </div>
+        <div class="field-group">
+          <label for="pack-select">Quiz Length</label>
+          <select id="pack-select" class="select">
+            <option value="core" ${state.pack === "core" ? "selected" : ""}>Quick Warmup (3 Questions)</option>
+            <option value="all" ${state.pack === "all" ? "selected" : ""}>Full Challenge (All Questions)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="topic-select">Topic Focus</label>
+          <select id="topic-select" class="select">
+            <option value="all" ${state.topic === "all" ? "selected" : ""}>All Topics</option>
+            <option value="Math" ${state.topic === "Math" ? "selected" : ""}>Math</option>
+            <option value="Science" ${state.topic === "Science" ? "selected" : ""}>Science</option>
+            <option value="India & GK" ${state.topic === "India & GK" ? "selected" : ""}>India & GK</option>
+          </select>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>Choose Your Language</h2>
+          <span>Tap a card to begin speaking or typing</span>
+        </div>
+        <div class="lang-grid">
+          ${langCards || `<div class="card">Loading languages...</div>`}
+        </div>
+      </section>
+
+      <section class="home-highlights">
+        <div class="card">
+          <div class="section-head" style="margin-bottom:0;">
+            <h2 style="font-size:1.12rem;">🏆 Classroom Top Stars</h2>
+            <button id="home-open-board-btn" class="btn btn-ghost btn-sm" type="button">Full Board →</button>
+          </div>
+          <div class="mini-list">${starsHtml}</div>
+        </div>
+        <div class="card">
+          <div class="section-head" style="margin-bottom:0;">
+            <h2 style="font-size:1.12rem;">💡 Solved Class Doubts</h2>
+            <button id="home-open-doubts-btn" class="btn btn-ghost btn-sm" type="button">Ask a Doubt →</button>
+          </div>
+          <div class="mini-list">${faqsHtml}</div>
+        </div>
+      </section>
+    `;
+
+    document.getElementById("retry-conn-btn")?.addEventListener("click", bootstrap);
+    document.getElementById("cycle-demo-btn")?.addEventListener("click", () => {
+      state.heroDemoIdx = (state.heroDemoIdx + 1) % HERO_DEMOS.length;
+      renderHome();
+    });
+
+    const nameInput = document.getElementById("student-name-input");
+    nameInput?.addEventListener("input", (e) => {
+      state.studentName = e.target.value;
+      localStorage.setItem("bolo_student_name", state.studentName);
+    });
+    document.getElementById("pack-select")?.addEventListener("change", (e) => {
+      state.pack = e.target.value;
+    });
+    document.getElementById("topic-select")?.addEventListener("change", (e) => {
+      state.topic = e.target.value;
+    });
+
+    root.querySelectorAll(".speak-greeting-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const lang = state.languages.find((x) => x.id === btn.dataset.langId);
+        if (lang) {
+          const res = await Speech.speakSmart({
+            nativeText: lang.greeting || lang.name,
+            phoneticText: lang.greeting_phonetic || lang.greeting || lang.name,
+            langCode: lang.speech_code,
+            slow: state.slowAudio,
+          });
+          if (!res.ok) {
+            showToast("Speech playback unavailable in this browser.");
+          } else if (!res.isIndian) {
+            showToast("Tip: Install an Indian voice (hi-IN/kn-IN/en-IN) in your OS or Chrome for native accent.");
+          }
+        }
+      });
+    });
+
+    root.querySelectorAll(".start-quiz-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lang = state.languages.find((x) => x.id === btn.dataset.langId);
+        if (lang) startQuiz(lang);
+      });
+    });
+
+    root.querySelectorAll(".listen-home-faq-btn").forEach((btn) => {
+      btn.addEventListener("click", () => speakDoubtOrReply(btn.dataset.lang, btn.dataset.text));
+    });
+
+    document.getElementById("home-open-doubts-btn")?.addEventListener("click", async () => {
+      state.view = "doubts";
+      render();
+      await loadDoubtsView();
+    });
+
+    document.getElementById("home-open-board-btn")?.addEventListener("click", async () => {
+      state.view = "teacher";
+      state.teacherTab = "leaderboard";
+      render();
+      await loadDashboard();
+      syncLiveRefresh();
+    });
+  }
+
+  function renderQuiz() {
+    const q = state.questions[state.currentIndex];
+    const total = state.questions.length;
+    const pct = Math.round(((state.currentIndex + (state.answered ? 1 : 0)) / total) * 100);
+    const micSupported = Speech.isRecognitionSupported();
+    const isMicActive = state.isListening && !state.dictatingKey;
+
+    const sampleChips = (q.sample_phrases || [])
+      .map(
+        (phrase) =>
+          `<button class="phrase-chip" type="button" data-phrase="${esc(phrase)}" ${
+            state.answered ? "disabled" : ""
+          }>“${esc(phrase)}”</button>`
+      )
+      .join("");
+
+    const optionsHtml = state.voiceOnlyMode
+      ? ""
+      : `<div class="options-section">
+          <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--ink-muted);">
+            Or Tap an Option
+          </div>
+          <div class="options-grid">
+            ${q.options
+              .map((opt) => {
+                let cls = "option-btn";
+                if (state.answered) {
+                  if (state.lastMode === "tap" && state.lastSpoken === opt) {
+                    cls += state.lastCheck.correct ? " correct" : " wrong";
+                  } else if (state.lastCheck.correct_answer === opt) {
+                    cls += " correct";
+                  }
+                }
+                return `<button class="${cls}" type="button" data-opt="${esc(opt)}" ${
+                  state.answered ? "disabled" : ""
+                }>${esc(opt)}</button>`;
+              })
+              .join("")}
+          </div>
+        </div>`;
+
+    let feedbackHtml = "";
+    if (state.answered && state.lastCheck) {
+      const ok = state.lastCheck.correct;
+      const isLast = state.currentIndex + 1 >= total;
+      const normWords = state.lastCheck.normalized_words || [];
+      const matchedTokens = (state.lastCheck.matched_form || "").toLowerCase().split(/\s+/).filter(Boolean);
+      const pipelineTokensHtml = normWords.length
+        ? `<div class="pipeline-breakdown">
+            <span>Heard tokens:</span>
+            ${normWords
+              .map((w) => {
+                const isHit = ok && matchedTokens.includes(w.toLowerCase());
+                return `<span class="word-token ${isHit ? "matched" : ""}">${esc(w)}</span>`;
+              })
+              .join("")}
+          </div>`
+        : "";
+
+      feedbackHtml = `
+        <div class="feedback-card ${ok ? "correct" : "wrong"}">
+          <div class="feedback-head">
+            <h3 class="feedback-title">${ok ? "🎉 Shabash! Correct!" : "💡 Almost there!"}</h3>
+            <span class="tag">${
+              state.lastCheck.matched_form
+                ? `Matched: "${esc(state.lastCheck.matched_form)}"`
+                : `You answered: "${esc(state.lastSpoken)}"`
+            }</span>
+          </div>
+          ${pipelineTokensHtml}
+          ${
+            !ok && state.lastCheck.correct_answer
+              ? `<p style="margin:0 0 6px; font-weight:700;">Correct answer: ${esc(
+                  state.lastCheck.correct_answer
+                )}</p>`
+              : ""
+          }
+          <p style="margin:0;">${esc(state.lastCheck.explanation)}</p>
+          <div class="feedback-actions">
+            <button id="speak-exp-btn" class="btn btn-ghost btn-sm" type="button">🔊 Read Explanation</button>
+            <button id="feedback-ask-doubt-btn" class="btn btn-ghost btn-sm" type="button">🙋 Ask Teacher a Doubt</button>
+            <button id="next-q-btn" class="btn btn-primary" type="button">
+              ${isLast ? "See Quiz Results →" : "Next Question →"}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    const questionFaqHtml = state.questionFaqs.length
+      ? `<div class="faq-callout">
+          <div class="faq-callout-head">
+            <span>💡 Teacher Answered Class Doubt on This Question</span>
+            <button id="listen-q-faq-btn" class="btn btn-ghost btn-sm" type="button">🔊 Listen</button>
+          </div>
+          <div style="font-size:0.86rem; font-weight:700; margin-bottom:4px;">Student asked: “${esc(state.questionFaqs[0].doubt_text)}”</div>
+          <div style="font-size:0.86rem;"><strong>${esc(state.questionFaqs[0].teacher_name)}:</strong> ${esc(state.questionFaqs[0].reply_text)}</div>
+        </div>`
+      : "";
+
+    root.innerHTML = `
+      <div class="quiz-shell">
+        <div class="quiz-topbar">
+          <button id="exit-quiz-btn" class="btn btn-ghost btn-sm" type="button">← Languages</button>
+          <div class="quiz-stats">
+            <span class="stat-pill">${esc(state.selectedLang.name)} (${esc(state.selectedLang.speech_code)})</span>
+            <span class="stat-pill">Question ${state.currentIndex + 1} / ${total}</span>
+            <span class="stat-pill">⭐ ${state.score} pts</span>
+            ${state.streak > 0 ? `<span class="stat-pill streak">🔥 ${state.streak} Streak</span>` : ""}
+          </div>
+        </div>
+
+        <div class="progress-track" aria-label="Quiz progress">
+          <div class="progress-fill" style="width:${pct}%"></div>
+        </div>
+
+        <section class="card question-card">
+          <div class="question-meta">
+            <div class="tag-group">
+              <span class="tag">${esc(q.topic || "General")}</span>
+              <span class="tag diff">${esc(q.difficulty || "Easy")}</span>
+            </div>
+            <button id="voice-only-toggle" class="btn btn-ghost btn-sm" type="button">
+              ${state.voiceOnlyMode ? "👁️ Show Options" : "🎙️ Voice-Only Mode"}
+            </button>
+          </div>
+
+          <h2 class="question-text">${esc(q.text)}</h2>
+
+          <div class="question-tools">
+            <button id="speak-q-btn" class="btn btn-ghost btn-sm" type="button">🔊 Listen to Question</button>
+            <button id="slow-audio-toggle" class="btn btn-ghost btn-sm ${state.slowAudio ? "btn-active-pill" : ""}" type="button" title="Toggle slower audio speed">
+              ${state.slowAudio ? "🐢 0.8x Slow ON" : "🐢 0.8x Speed"}
+            </button>
+            <button id="toggle-hint-btn" class="btn btn-ghost btn-sm" type="button">
+              ${state.hintVisible ? "Hide Hint" : "💡 Show Hint"}
+            </button>
+            <button id="ask-doubt-q-btn" class="btn btn-ghost btn-sm" type="button">
+              🙋 Ask Doubt
+            </button>
+          </div>
+
+          ${state.hintVisible ? `<div class="hint-box">Hint: ${esc(q.hint)}</div>` : ""}
+
+          <div class="voice-studio">
+            <div class="mic-wrapper ${isMicActive ? "listening" : ""}">
+              <span class="mic-ring"></span>
+              <span class="mic-ring ring-2"></span>
+              <button id="mic-btn" class="mic-btn" type="button" ${
+                state.answered ? "disabled" : ""
+              } aria-label="${isMicActive ? "Stop listening" : "Tap and speak answer"}">
+                <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" x2="12" y1="19" y2="22"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="eq-bars ${isMicActive ? "active" : ""}" aria-hidden="true">
+              <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+            </div>
+
+            <div style="font-weight:700; margin-bottom:10px;">
+              ${
+                isMicActive
+                  ? `Listening in ${esc(state.selectedLang.english)}... Speak now!`
+                  : micSupported
+                  ? `Tap the mic & speak in ${esc(state.selectedLang.english)} (or mix languages)`
+                  : `Voice mic unavailable in this browser — tap a phrase or type below`
+              }
+            </div>
+
+            <div class="transcript-box">
+              <span id="live-transcript" class="${state.transcriptText ? "" : "transcript-placeholder"}">
+                ${
+                  state.transcriptText
+                    ? esc(state.transcriptText)
+                    : "Your spoken answer will appear here..."
+                }
+              </span>
+            </div>
+
+            ${
+              sampleChips
+                ? `<div class="demo-phrases">
+                    <div class="demo-phrase-label">Quick Spoken Demo Phrases (Tap to Simulate Voice)</div>
+                    ${sampleChips}
+                  </div>`
+                : ""
+            }
+
+            <form id="type-answer-form" class="type-row">
+              <input id="type-answer-input" class="input" type="text" placeholder="Or type what you would say..." ${
+                state.answered ? "disabled" : ""
+              }>
+              <button class="btn btn-accent" type="submit" ${state.answered ? "disabled" : ""}>Check</button>
+            </form>
+
+            ${optionsHtml}
+          </div>
+
+          ${feedbackHtml}
+          ${questionFaqHtml}
+        </section>
+      </div>
+      ${renderDoubtModal()}
+    `;
+
+    document.getElementById("exit-quiz-btn")?.addEventListener("click", () => {
+      stopAllVoice();
+      state.view = "home";
+      render();
+    });
+
+    document.getElementById("speak-q-btn")?.addEventListener("click", async () => {
+      const res = await Speech.speakSmart({
+        nativeText: q.speak_native || q.text,
+        phoneticText: q.speak_phonetic || q.text,
+        langCode: state.selectedLang.speech_code,
+        slow: state.slowAudio,
+      });
+      if (!res.ok) {
+        showToast("Text-to-speech is not available in this browser.");
+      } else if (!res.isIndian) {
+        showToast(`Using system voice (${res.voiceName}) — no Indian voice pack detected on this device.`);
+      }
+    });
+
+    document.getElementById("slow-audio-toggle")?.addEventListener("click", () => {
+      state.slowAudio = !state.slowAudio;
+      showToast(state.slowAudio ? "Slow audio mode (0.8x) enabled." : "Normal audio speed restored.");
+      render();
+    });
+
+    document.getElementById("toggle-hint-btn")?.addEventListener("click", () => {
+      state.hintVisible = !state.hintVisible;
+      render();
+    });
+
+    document.getElementById("voice-only-toggle")?.addEventListener("click", () => {
+      state.voiceOnlyMode = !state.voiceOnlyMode;
+      render();
+    });
+
+    document.getElementById("ask-doubt-q-btn")?.addEventListener("click", () => {
+      openDoubtModalForQuestion(q, state.lastSpoken);
+    });
+
+    document.getElementById("feedback-ask-doubt-btn")?.addEventListener("click", () => {
+      openDoubtModalForQuestion(q, state.lastSpoken);
+    });
+
+    document.getElementById("listen-q-faq-btn")?.addEventListener("click", () => {
+      if (state.questionFaqs[0]) {
+        speakDoubtOrReply(state.questionFaqs[0].lang, state.questionFaqs[0].reply_text);
+      }
+    });
+
+    document.getElementById("mic-btn")?.addEventListener("click", toggleQuizMic);
+
+    root.querySelectorAll(".phrase-chip").forEach((btn) => {
+      btn.addEventListener("click", () => submitAnswer(btn.dataset.phrase, "voice"));
+    });
+
+    document.getElementById("type-answer-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = document.getElementById("type-answer-input")?.value || "";
+      submitAnswer(val, "type");
+    });
+
+    root.querySelectorAll(".option-btn").forEach((btn) => {
+      btn.addEventListener("click", () => submitAnswer(btn.dataset.opt, "tap"));
+    });
+
+    document.getElementById("speak-exp-btn")?.addEventListener("click", async () => {
+      await Speech.speakSmart({
+        nativeText: state.lastCheck?.explanation_native || state.lastCheck?.explanation || "",
+        phoneticText: state.lastCheck?.explanation || "",
+        langCode: state.selectedLang.speech_code,
+        slow: state.slowAudio,
+      });
+    });
+
+    document.getElementById("next-q-btn")?.addEventListener("click", nextQuestion);
+    wireDoubtModalEvents();
+  }
+
+  function renderResults() {
+    const total = state.results.length;
+    const correctCount = state.results.filter((r) => r.correct).length;
+    const accPct = total ? Math.round((correctCount / total) * 100) : 0;
+    const voiceCount = state.results.filter((r) => r.mode === "voice").length;
+    const voicePct = total ? Math.round((voiceCount / total) * 100) : 0;
+    const avgMs = total ? state.results.reduce((s, r) => s + r.elapsedMs, 0) / total : 0;
+    const avgSec = (avgMs / 1000).toFixed(1);
+    const missedQuestions = state.results.filter((r) => !r.correct).map((r) => r.question);
+
+    const earnedBadges = [];
+    if (voicePct >= 75 && voiceCount > 0) earnedBadges.push("🎙️ Voice Champion");
+    if (accPct === 100 && total > 0) earnedBadges.push("🎯 100% Accuracy");
+    if (state.bestStreak >= 2) earnedBadges.push(`🔥 ${state.bestStreak}x Streak`);
+    if (avgMs > 0 && avgMs <= 3500) earnedBadges.push("⚡ Quick Thinker");
+
+    const radius = 58;
+    const circumference = 2 * Math.PI * radius;
+    const dashOffset = circumference - (accPct / 100) * circumference;
+
+    const reviewItems = state.results
+      .map(
+        (r, i) => `
+      <div class="review-item">
+        <div>
+          <div style="font-weight:700; margin-bottom:4px;">${i + 1}. ${esc(r.question.text)}</div>
+          <div style="font-size:0.86rem; color:var(--ink-muted);">
+            Your answer: <strong>“${esc(r.spoken)}”</strong> (${esc(r.mode)}) • ${(r.elapsedMs / 1000).toFixed(1)}s
+          </div>
+          <div style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;">${esc(r.explanation)}</div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+          <span class="review-badge ${r.correct ? "ok" : "no"}">${r.correct ? "✓ Correct" : "✕ Review"}</span>
+          <button class="btn btn-ghost btn-sm review-ask-doubt-btn" type="button" data-idx="${i}">🙋 Ask Doubt</button>
+        </div>
+      </div>`
+      )
+      .join("");
+
+    root.innerHTML = `
+      <section class="card results-card">
+        <div class="score-ring-wrap">
+          <svg width="148" height="148" viewBox="0 0 148 148">
+            <circle cx="74" cy="74" r="${radius}" fill="none" stroke="var(--line)" stroke-width="12"/>
+            <circle cx="74" cy="74" r="${radius}" fill="none" stroke="url(#scoreGrad)" stroke-width="12"
+              stroke-linecap="round" stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}"
+              transform="rotate(-90 74 74)"/>
+            <defs>
+              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--brand)"/>
+                <stop offset="100%" stop-color="var(--accent)"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="score-ring-text">
+            <strong>${accPct}%</strong>
+            <span>${correctCount}/${total} Correct</span>
+          </div>
+        </div>
+
+        <h1 style="font-family:var(--font-display); margin:0 0 6px;">
+          ${accPct >= 80 ? "Outstanding work" : accPct >= 50 ? "Great effort" : "Keep practicing"}, ${esc(
+            state.studentName || "Champion"
+          )}!
+        </h1>
+        <p style="color:var(--ink-muted); margin:0;">
+          Completed ${esc(state.selectedLang.name)} (${esc(state.selectedLang.english)}) quiz • ${state.score} points earned
+        </p>
+
+        ${
+          earnedBadges.length
+            ? `<div class="badges-row">${earnedBadges
+                .map((b) => `<span class="achievement-badge">${esc(b)}</span>`)
+                .join("")}</div>`
+            : ""
+        }
+
+        <div class="results-stats">
+          <div class="result-stat">
+            <strong>🔥 ${state.bestStreak}</strong>
+            <span>Best Streak</span>
+          </div>
+          <div class="result-stat">
+            <strong>🎤 ${voicePct}%</strong>
+            <span>Voice Answers</span>
+          </div>
+          <div class="result-stat">
+            <strong>⚡ ${avgSec}s</strong>
+            <span>Avg Response</span>
+          </div>
+        </div>
+
+        <div class="review-list">${reviewItems}</div>
+
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          ${
+            missedQuestions.length
+              ? `<button id="retry-missed-btn" class="btn btn-accent" type="button">🎯 Practice Missed (${missedQuestions.length})</button>`
+              : ""
+          }
+          <button id="play-again-btn" class="btn btn-primary" type="button">Play Again ↻</button>
+          <button id="switch-lang-btn" class="btn btn-ghost" type="button">Change Language</button>
+          <button id="goto-doubts-btn" class="btn btn-ghost" type="button">🙋 Open Doubt Desk</button>
+          <button id="goto-teacher-btn" class="btn btn-ghost" type="button">Teacher Dashboard →</button>
+        </div>
+      </section>
+      ${renderDoubtModal()}
+    `;
+
+    document.getElementById("retry-missed-btn")?.addEventListener("click", () => {
+      startQuiz(state.selectedLang, missedQuestions);
+    });
+    document.getElementById("play-again-btn")?.addEventListener("click", () => startQuiz(state.selectedLang));
+    document.getElementById("switch-lang-btn")?.addEventListener("click", () => {
+      state.view = "home";
+      render();
+    });
+    document.getElementById("goto-doubts-btn")?.addEventListener("click", async () => {
+      state.view = "doubts";
+      render();
+      await loadDoubtsView();
+    });
+    document.getElementById("goto-teacher-btn")?.addEventListener("click", async () => {
+      state.view = "teacher";
+      render();
+      await loadDashboard();
+      syncLiveRefresh();
+    });
+
+    root.querySelectorAll(".review-ask-doubt-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.idx);
+        const r = state.results[idx];
+        if (r) openDoubtModalForQuestion(r.question, r.spoken);
+      });
+    });
+    wireDoubtModalEvents();
+  }
+
+  function renderDoubts() {
+    const df = state.doubtForm;
+    const langMeta = langMetaById(df.lang);
+    const isMicOn = state.dictatingKey === "desk_doubt";
+
+    const questionOptions = [
+      `<option value="">General Doubt (Not tied to a quiz question)</option>`,
+      ...(df.questionsCache || []).map(
+        (q) =>
+          `<option value="${esc(q.id)}" ${df.question_id === q.id ? "selected" : ""}>[${esc(q.topic)}] ${esc(
+            q.text
+          )}</option>`
+      ),
+    ].join("");
+
+    const doubtCards = state.doubts.length
+      ? state.doubts
+          .map(
+            (d) => `
+          <article class="doubt-card ${d.status === "answered" ? "is-answered" : "is-open"}">
+            <div class="doubt-head">
+              <div class="doubt-meta">
+                <strong>${esc(d.student_name)}</strong>
+                <span class="tag">${esc(d.lang_english)} • ${esc(d.topic)}</span>
+                <span class="mode-pill">${d.input_mode === "voice" ? "🎤 Voice" : "⌨️ Typed"}</span>
+                <span>${formatRelTime(d.created_at)}</span>
+                ${d.pinned_faq ? `<span class="tag" style="background:var(--accent-soft); color:var(--accent);">⭐ Class FAQ</span>` : ""}
+              </div>
+              <span class="doubt-status ${d.status}">
+                ${d.status === "answered" ? "✓ Answered" : "⏳ Waiting for Teacher"}
+              </span>
+            </div>
+
+            ${
+              d.question_text
+                ? `<div class="doubt-context">
+                    <strong>Linked Question:</strong> ${esc(d.question_text)}
+                    ${d.student_answer ? ` • <span>Student said: <code>${esc(d.student_answer)}</code></span>` : ""}
+                  </div>`
+                : ""
+            }
+
+            <p class="doubt-question">“${esc(d.doubt_text)}”</p>
+
+            ${
+              d.status === "answered" && d.reply_text
+                ? `<div class="teacher-reply-box">
+                    <div class="teacher-reply-head">
+                      <span>👩‍🏫 ${esc(d.teacher_name || "Teacher")} replied ${d.replied_at ? `• ${formatRelTime(d.replied_at)}` : ""}</span>
+                      <button class="btn btn-ghost btn-sm listen-doubt-reply-btn" type="button" data-lang="${esc(d.lang)}" data-text="${esc(d.reply_text)}">
+                        🔊 Listen to Explanation
+                      </button>
+                    </div>
+                    <div>${esc(d.reply_text)}</div>
+                  </div>`
+                : ""
+            }
+
+            <div class="doubt-actions-row">
+              <button class="btn btn-ghost btn-sm listen-doubt-q-btn" type="button" data-lang="${esc(d.lang)}" data-text="${esc(d.doubt_text)}">
+                🔊 Hear Doubt
+              </button>
+              <button class="btn btn-ghost btn-sm upvote-doubt-btn" type="button" data-id="${esc(d.id)}">
+                👍 Same Doubt (${d.upvotes || 0})
+              </button>
+            </div>
+          </article>`
+          )
+          .join("")
+      : `<div class="card" style="text-align:center; color:var(--ink-muted);">No doubts match your current filter yet. Ask one above!</div>`;
+
+    root.innerHTML = `
+      <div class="doubt-shell">
+        <div class="dash-header" style="margin-bottom:0;">
+          <div>
+            <h1>Student Doubt Desk</h1>
+            <div style="color:var(--ink-muted); font-size:0.95rem;">
+              Speak or type any question you didn't understand — teachers answer directly & pin helpful Class FAQs
+            </div>
+          </div>
+          <button id="doubt-back-quiz-btn" class="btn btn-ghost btn-sm" type="button">← Back to Quiz</button>
+        </div>
+
+        <section class="card">
+          <h2 style="margin:0 0 14px; font-family:var(--font-display); font-size:1.18rem;">🙋 Ask a New Doubt</h2>
+          <form id="desk-doubt-form">
+            <div class="doubt-composer-grid">
+              <div class="field-group">
+                <label for="df-student-name">Your Name</label>
+                <input id="df-student-name" class="input" type="text" maxlength="40" value="${esc(state.studentName)}" required>
+              </div>
+              <div class="field-group">
+                <label for="df-lang">Language</label>
+                <select id="df-lang" class="select">
+                  ${state.languages
+                    .map((l) => `<option value="${esc(l.id)}" ${df.lang === l.id ? "selected" : ""}>${esc(l.english)} (${esc(l.name)})</option>`)
+                    .join("")}
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="df-topic">Topic</label>
+                <select id="df-topic" class="select">
+                  ${["Math", "Science", "India & GK", "General"]
+                    .map((t) => `<option value="${esc(t)}" ${df.topic === t ? "selected" : ""}>${esc(t)}</option>`)
+                    .join("")}
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group" style="margin-bottom:12px;">
+              <label for="df-question">Related Quiz Question (Optional)</label>
+              <select id="df-question" class="select">${questionOptions}</select>
+            </div>
+
+            <div class="field-group" style="margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                <label for="df-text" style="margin:0;">Ask Your Doubt in ${esc(langMeta.english)} or Mix Languages</label>
+                <button id="df-voice-btn" class="btn btn-ghost btn-sm ${isMicOn ? "btn-active-pill" : ""}" type="button">
+                  ${isMicOn ? "⏹️ Listening..." : `🎙️ Speak in ${esc(langMeta.english)}`}
+                </button>
+              </div>
+              <textarea id="df-text" class="textarea" placeholder="e.g., Ma'am, photosynthesis mein paani kahan se aata hai?" required>${esc(df.doubt_text)}</textarea>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-primary" type="submit">Submit Doubt to Teacher →</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="filter-bar">
+          <div class="subtabs" style="margin-bottom:0;">
+            ${[
+              ["all", "All Doubts"],
+              ["answered", "✓ Answered"],
+              ["open", "⏳ Waiting"],
+              ["faq", "⭐ Class FAQs"],
+            ]
+              .map(
+                ([val, label]) =>
+                  `<button class="subtab doubt-status-tab ${state.doubtFilterStatus === val ? "active" : ""}" type="button" data-status="${val}">${label}</button>`
+              )
+              .join("")}
+          </div>
+
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <label class="checkbox-inline">
+              <input id="df-mine-only" type="checkbox" ${state.doubtMineOnly ? "checked" : ""}>
+              My Doubts Only
+            </label>
+            <select id="df-filter-lang" class="select" style="width:auto; min-width:150px;">
+              <option value="all" ${state.doubtFilterLang === "all" ? "selected" : ""}>All Languages</option>
+              ${state.languages
+                .map((l) => `<option value="${esc(l.id)}" ${state.doubtFilterLang === l.id ? "selected" : ""}>${esc(l.english)}</option>`)
+                .join("")}
+            </select>
+          </div>
+        </section>
+
+        <section class="doubt-list">${doubtCards}</section>
+      </div>
+    `;
+
+    document.getElementById("doubt-back-quiz-btn")?.addEventListener("click", () => {
+      stopAllVoice();
+      state.view = "home";
+      render();
+    });
+    document.getElementById("df-student-name")?.addEventListener("input", (e) => {
+      state.studentName = e.target.value;
+      localStorage.setItem("bolo_student_name", state.studentName);
+    });
+    document.getElementById("df-lang")?.addEventListener("change", async (e) => {
+      state.doubtForm.lang = e.target.value;
+      state.doubtForm.question_id = "";
+      await loadDoubtFormQuestions(state.doubtForm.lang);
+      render();
+    });
+    document.getElementById("df-topic")?.addEventListener("change", (e) => {
+      state.doubtForm.topic = e.target.value;
+    });
+    document.getElementById("df-question")?.addEventListener("change", (e) => {
+      state.doubtForm.question_id = e.target.value;
+      const chosen = state.doubtForm.questionsCache.find((q) => q.id === e.target.value);
+      if (chosen?.topic) {
+        state.doubtForm.topic = chosen.topic;
+        const topicEl = document.getElementById("df-topic");
+        if (topicEl) topicEl.value = chosen.topic;
+      }
+    });
+    document.getElementById("df-text")?.addEventListener("input", (e) => {
+      state.doubtForm.doubt_text = e.target.value;
+    });
+    document.getElementById("df-voice-btn")?.addEventListener("click", () => {
+      toggleDictation({
+        key: "desk_doubt",
+        langCode: langMeta.speech_code,
+        onText: (txt) => {
+          const prev = state.doubtForm.doubt_text.trim();
+          state.doubtForm.doubt_text = prev ? `${prev} ${txt}` : txt;
+          state.doubtForm.input_mode = "voice";
+        },
+      });
+    });
+
+    document.getElementById("desk-doubt-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = (document.getElementById("df-text")?.value || "").trim();
+      if (text.length < 3) {
+        showToast("Please describe your doubt in a few words.");
+        return;
+      }
+      const chosen = state.doubtForm.questionsCache.find((q) => q.id === state.doubtForm.question_id);
+      try {
+        await API.createDoubt({
+          student_name: state.studentName.trim() || "Guest Student",
+          lang: state.doubtForm.lang,
+          topic: chosen?.topic || state.doubtForm.topic,
+          question_id: chosen?.id || null,
+          question_text: chosen?.text || "",
+          doubt_text: text,
+          input_mode: state.doubtForm.input_mode || "type",
+        });
+        state.doubtForm.doubt_text = "";
+        state.doubtForm.input_mode = "type";
+        showToast("Doubt posted! Teachers can now reply on the Dashboard.");
+        await loadDoubtsView();
+        await refreshGlobalBadges();
+        render();
+      } catch (err) {
+        showToast("Could not post doubt: " + err.message);
+      }
+    });
+
+    root.querySelectorAll(".doubt-status-tab").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        state.doubtFilterStatus = btn.dataset.status;
+        await loadDoubtsView();
+      });
+    });
+    document.getElementById("df-filter-lang")?.addEventListener("change", async (e) => {
+      state.doubtFilterLang = e.target.value;
+      await loadDoubtsView();
+    });
+    document.getElementById("df-mine-only")?.addEventListener("change", async (e) => {
+      state.doubtMineOnly = e.target.checked;
+      await loadDoubtsView();
+    });
+
+    root.querySelectorAll(".listen-doubt-reply-btn, .listen-doubt-q-btn").forEach((btn) => {
+      btn.addEventListener("click", () => speakDoubtOrReply(btn.dataset.lang, btn.dataset.text));
+    });
+
+    root.querySelectorAll(".upvote-doubt-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await API.upvoteDoubt(btn.dataset.id);
+          await loadDoubtsView();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    });
+  }
+
+  function renderTeacher() {
+    const d = state.dashboardData;
+    const langOptions = [
+      `<option value="all" ${state.teacherFilterLang === "all" ? "selected" : ""}>All Languages</option>`,
+      ...state.languages.map(
+        (l) =>
+          `<option value="${esc(l.id)}" ${state.teacherFilterLang === l.id ? "selected" : ""}>${esc(
+            l.english
+          )} (${esc(l.name)})</option>`
+      ),
+    ].join("");
+
+    if (!d) {
+      root.innerHTML = `<div class="card">Loading class analytics...</div>`;
+      return;
+    }
+
+    const alertsHtml = (d.attention_alerts || []).length
+      ? `<section class="alerts-strip" aria-label="Attention alerts">
+          ${d.attention_alerts
+            .map(
+              (a) => `
+            <div class="alert-item">
+              <span aria-hidden="true">${a.kind === "tricky_question" ? "⚠️" : "🩺"}</span>
+              <div>
+                <strong>${esc(a.title)}</strong>
+                <span>${esc(a.detail)}</span>
+              </div>
+            </div>`
+            )
+            .join("")}
+        </section>`
+      : "";
+
+    const langBars = d.by_language
+      .map(
+        (item) => `
+      <div>
+        <div class="bar-row-head">
+          <span>${esc(item.name)} (${esc(item.english)})</span>
+          <span>${item.accuracy_pct}% (${item.correct}/${item.attempts})</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${item.accuracy_pct}%"></div></div>
+      </div>`
+      )
+      .join("");
+
+    const topicBars = (d.by_topic || [])
+      .map(
+        (item) => `
+      <div>
+        <div class="bar-row-head">
+          <span>${esc(item.topic)}</span>
+          <span>${item.accuracy_pct}% (${item.correct}/${item.attempts})</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${item.accuracy_pct}%"></div></div>
+      </div>`
+      )
+      .join("");
+
+    const insightsRows = (d.question_insights || [])
+      .map(
+        (q) => `
+      <tr>
+        <td><strong>${esc(q.lang_english)}</strong> • ${esc(q.topic)}</td>
+        <td>${esc(q.question_text)}</td>
+        <td>${q.accuracy_pct}% <small style="color:var(--ink-muted);">(${q.correct}/${q.attempts})</small></td>
+        <td>${q.sample_spoken.map((s) => `<span class="mode-pill">“${esc(s)}”</span>`).join(" ")}</td>
+      </tr>`
+      )
+      .join("");
+
+    const feedRows = (d.recent_attempts || [])
+      .map((a) => {
+        const modeLabel = a.input_mode === "voice" ? "🎤 Voice" : a.input_mode === "tap" ? "👆 Tap" : "⌨️ Typed";
+        return `
+        <tr>
+          <td><strong>${esc(a.student_name)}</strong></td>
+          <td>${esc(a.lang.toUpperCase())} • ${esc(a.topic)}</td>
+          <td>${esc(a.question_text)}</td>
+          <td><code>${esc(a.spoken_text)}</code></td>
+          <td><span class="mode-pill">${modeLabel}</span></td>
+          <td>${a.response_time_ms ? (a.response_time_ms / 1000).toFixed(1) + "s" : "—"}</td>
+          <td><span class="review-badge ${a.correct ? "ok" : "no"}">${a.correct ? "✓ Correct" : "✕ Wrong"}</span></td>
+        </tr>`;
+      })
+      .join("");
+
+    let tabContentHtml = "";
+
+    if (state.teacherTab === "overview") {
+      tabContentHtml = `
+        <section class="dash-two-col">
+          <div class="card">
+            <h2 style="margin:0; font-family:var(--font-display); font-size:1.15rem;">Accuracy by Language</h2>
+            <div class="bar-list">${langBars}</div>
+          </div>
+          <div class="card">
+            <h2 style="margin:0; font-family:var(--font-display); font-size:1.15rem;">Mastery by Topic</h2>
+            <div class="bar-list">${topicBars || "<p style='color:var(--ink-muted)'>No attempts yet.</p>"}</div>
+          </div>
+        </section>
+
+        <section class="card" style="margin-bottom:20px;">
+          <h2 style="margin:0; font-family:var(--font-display); font-size:1.15rem;">Question Insights & Spoken Phrases</h2>
+          <div class="table-wrap">
+            <table class="dash-table">
+              <thead>
+                <tr><th>Language & Topic</th><th>Question</th><th>Accuracy</th><th>Recent Spoken Answers</th></tr>
+              </thead>
+              <tbody>${insightsRows || `<tr><td colspan="4">No question data yet.</td></tr>`}</tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 style="margin:0; font-family:var(--font-display); font-size:1.15rem;">Live Student Activity Feed</h2>
+          <div class="table-wrap">
+            <table class="dash-table">
+              <thead>
+                <tr><th>Student</th><th>Language</th><th>Question</th><th>What Was Said</th><th>Mode</th><th>Speed</th><th>Status</th></tr>
+              </thead>
+              <tbody>${feedRows || `<tr><td colspan="7">No student attempts yet.</td></tr>`}</tbody>
+            </table>
+          </div>
+        </section>`;
+    } else if (state.teacherTab === "doubts") {
+      const visibleDoubts = [...state.doubts].sort((a, b) => {
+        if (state.teacherDoubtFilter === "open" && a.status !== b.status) {
+          return a.status === "open" ? -1 : 1;
+        }
+        return new Date(b.created_at) - new Date(a.created_at);
+      }).filter((item) => {
+        if (state.teacherDoubtFilter === "answered") return item.status === "answered";
+        return true;
+      });
+
+      const doubtCards = visibleDoubts.length
+        ? visibleDoubts
+            .map((item) => {
+              const draft = state.teacherReplyDrafts[item.id] ?? item.reply_text ?? "";
+              const isVoiceOn = state.dictatingKey === `teacher_reply:${item.id}`;
+              return `
+              <article class="doubt-card ${item.status === "answered" ? "is-answered" : "is-open"}">
+                <div class="doubt-head">
+                  <div class="doubt-meta">
+                    <strong>${esc(item.student_name)}</strong>
+                    <span class="tag">${esc(item.lang_english)} • ${esc(item.topic)}</span>
+                    <span class="mode-pill">👍 ${item.upvotes || 0}</span>
+                    <span>${formatRelTime(item.created_at)}</span>
+                    ${item.pinned_faq ? `<span class="tag" style="background:var(--accent-soft); color:var(--accent);">⭐ Pinned FAQ</span>` : ""}
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <button class="btn btn-ghost btn-sm t-listen-doubt-btn" type="button" data-lang="${esc(item.lang)}" data-text="${esc(item.doubt_text)}">🔊 Hear</button>
+                    <span class="doubt-status ${item.status}">${item.status === "answered" ? "✓ Answered" : "⏳ Needs Reply"}</span>
+                  </div>
+                </div>
+
+                ${
+                  item.question_text
+                    ? `<div class="doubt-context">
+                        <strong>Question:</strong> ${esc(item.question_text)}
+                        ${item.student_answer ? ` • <span>Student said: <code>${esc(item.student_answer)}</code></span>` : ""}
+                      </div>`
+                    : ""
+                }
+
+                <p class="doubt-question">“${esc(item.doubt_text)}”</p>
+
+                <form class="teacher-reply-form" data-doubt-id="${esc(item.id)}" data-lang="${esc(item.lang)}">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:0.82rem; font-weight:700; color:var(--ink-muted);">
+                      ${item.status === "answered" ? `Answered by ${esc(item.teacher_name || "Teacher")} (edit below to update)` : "Write or dictate your explanation"}
+                    </span>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <button class="btn btn-ghost btn-sm t-suggest-btn" type="button" data-id="${esc(item.id)}">✨ Smart Draft</button>
+                      <button class="btn btn-ghost btn-sm t-voice-reply-btn ${isVoiceOn ? "btn-active-pill" : ""}" type="button" data-id="${esc(item.id)}" data-lang="${esc(item.lang)}">
+                        ${isVoiceOn ? "⏹️ Listening..." : "🎙️ Voice Reply"}
+                      </button>
+                      ${
+                        item.status === "answered"
+                          ? `<button class="btn btn-ghost btn-sm t-pin-btn" type="button" data-id="${esc(item.id)}">
+                              ${item.pinned_faq ? "Unpin FAQ" : "📌 Pin to FAQ"}
+                            </button>`
+                          : ""
+                      }
+                    </div>
+                  </div>
+                  <textarea class="textarea t-reply-textarea" data-id="${esc(item.id)}" placeholder="Explain clearly in simple words..." required>${esc(draft)}</textarea>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <label class="checkbox-inline">
+                      <input type="checkbox" class="t-pin-checkbox" data-id="${esc(item.id)}" ${item.pinned_faq ? "checked" : ""}>
+                      Pin as Class FAQ for all students
+                    </label>
+                    <button class="btn btn-primary btn-sm" type="submit">
+                      ${item.status === "answered" ? "Update Reply" : "Send Reply to Student →"}
+                    </button>
+                  </div>
+                </form>
+              </article>`;
+            })
+            .join("")
+        : `<div class="card">No student doubts in this view.</div>`;
+
+      tabContentHtml = `
+        <section class="card" style="margin-bottom:18px;">
+          <div class="filter-bar">
+            <div class="field-group" style="min-width:220px;">
+              <label for="teacher-name-input">Teacher Name (shown on replies)</label>
+              <input id="teacher-name-input" class="input" type="text" maxlength="40" value="${esc(state.teacherName)}">
+            </div>
+            <div class="subtabs" style="margin-bottom:0;">
+              ${[
+                ["open", "Open First"],
+                ["all", "All Doubts"],
+                ["answered", "Answered"],
+              ]
+                .map(
+                  ([val, label]) =>
+                    `<button class="subtab t-doubt-filter-btn ${state.teacherDoubtFilter === val ? "active" : ""}" type="button" data-filter="${val}">${label}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+        </section>
+        <section class="doubt-list">${doubtCards}</section>
+      `;
+    } else if (state.teacherTab === "leaderboard") {
+      const rows = (d.leaderboard || [])
+        .map(
+          (stu, idx) => `
+        <tr>
+          <td><span class="rank-chip">#${idx + 1}</span></td>
+          <td><strong>${esc(stu.student_name)}</strong></td>
+          <td><strong>${stu.points} pts</strong></td>
+          <td>${stu.accuracy_pct}% <small style="color:var(--ink-muted);">(${stu.correct}/${stu.attempts})</small></td>
+          <td>${stu.voice_pct}%</td>
+          <td>${stu.avg_response_ms ? (stu.avg_response_ms / 1000).toFixed(1) + "s" : "—"}</td>
+          <td><div class="badge-row-left">${(stu.badges || []).map((b) => `<span class="achievement-badge">${esc(b)}</span>`).join("") || "—"}</div></td>
+        </tr>`
+        )
+        .join("");
+
+      tabContentHtml = `
+        <section class="card">
+          <div class="section-head">
+            <h2>🏆 Classroom Leaderboard & Badges</h2>
+            <span>Points reward accuracy, speaking aloud, and cross-language practice</span>
+          </div>
+          <div class="table-wrap">
+            <table class="dash-table">
+              <thead>
+                <tr><th>Rank</th><th>Student</th><th>Points</th><th>Accuracy</th><th>Voice %</th><th>Avg Speed</th><th>Badges</th></tr>
+              </thead>
+              <tbody>${rows || `<tr><td colspan="7">No student scores yet.</td></tr>`}</tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    const modalHtml = state.modalOpen
+      ? `
+      <div class="modal-backdrop" id="custom-q-modal">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+          <div class="modal-head">
+            <h2 id="modal-title">Add Custom Voice Question</h2>
+            <button id="close-modal-btn" class="icon-btn" type="button" aria-label="Close">✕</button>
+          </div>
+          <form id="custom-q-form" class="form-grid">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div class="field-group">
+                <label for="cq-lang">Language</label>
+                <select id="cq-lang" class="select" required>
+                  ${state.languages
+                    .map((l) => `<option value="${esc(l.id)}">${esc(l.english)} (${esc(l.name)})</option>`)
+                    .join("")}
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="cq-topic">Topic</label>
+                <input id="cq-topic" class="input" type="text" value="Classroom" required>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="cq-text">Question Prompt</label>
+              <input id="cq-text" class="input" type="text" placeholder="e.g., How many sides does a triangle have?" required>
+            </div>
+            <div class="field-group">
+              <label for="cq-hint">Hint</label>
+              <input id="cq-hint" class="input" type="text" placeholder="e.g., Think of 3 corners">
+            </div>
+            <div class="field-group">
+              <label for="cq-accepted">Accepted Spoken Answers (comma-separated)</label>
+              <input id="cq-accepted" class="input" type="text" placeholder="e.g., 3, three, teen, तीन" required>
+            </div>
+            <div class="field-group">
+              <label for="cq-options">3 Multiple-Choice Options (comma-separated)</label>
+              <input id="cq-options" class="input" type="text" placeholder="e.g., 3, 4, 5" required>
+            </div>
+            <div class="field-group">
+              <label for="cq-exp">Explanation</label>
+              <input id="cq-exp" class="input" type="text" placeholder="e.g., A triangle always has 3 sides." required>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+              <button id="cancel-modal-btn" class="btn btn-ghost" type="button">Cancel</button>
+              <button class="btn btn-primary" type="submit">Publish Question</button>
+            </div>
+          </form>
+        </div>
+      </div>`
+      : "";
+
+    root.innerHTML = `
+      <div class="dash-header">
+        <div>
+          <h1>Teacher Class Dashboard</h1>
+          <div style="color:var(--ink-muted); font-size:0.95rem;">
+            Real-time spoken comprehension, student doubts, leaderboard & classroom alerts
+          </div>
+        </div>
+        <div class="dash-controls">
+          <select id="dash-lang-filter" class="select" style="width:auto; min-width:160px;">
+            ${langOptions}
+          </select>
+          <button id="live-refresh-btn" class="btn btn-ghost btn-sm ${state.teacherAutoRefresh ? "btn-active-pill" : ""}" type="button">
+            ${state.teacherAutoRefresh ? "⚡ Live: ON" : "⚡ Live: OFF"}
+          </button>
+          <a id="export-csv-link" class="btn btn-ghost btn-sm" href="${esc(API.exportDashboardCsvUrl(state.teacherFilterLang))}" download="bolo-quiz-report.csv" style="text-decoration:none;">
+            📥 Export CSV
+          </a>
+          <button id="open-custom-q-btn" class="btn btn-primary btn-sm" type="button">+ Add Question</button>
+          <button id="refresh-dash-btn" class="btn btn-ghost btn-sm" type="button">↻ Refresh</button>
+          <button id="reset-dash-btn" class="btn btn-ghost btn-sm" type="button">Reset Demo</button>
+        </div>
+      </div>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Responses</div>
+          <div class="kpi-value">${d.total_attempts}</div>
+          <div class="kpi-sub">${d.correct_attempts} correct answers</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Class Accuracy</div>
+          <div class="kpi-value" style="color:var(--success);">${d.accuracy_pct}%</div>
+          <div class="kpi-sub">Across selected filter</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Voice Adoption</div>
+          <div class="kpi-value" style="color:var(--accent);">${d.voice_pct}%</div>
+          <div class="kpi-sub">Spoken aloud vs tap/typed</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Students</div>
+          <div class="kpi-value">${d.active_students}</div>
+          <div class="kpi-sub">Avg response ${(d.avg_response_ms / 1000).toFixed(1)}s</div>
+        </div>
+        <div class="kpi-card" style="cursor:pointer;" id="kpi-doubts-card">
+          <div class="kpi-label">Open Doubts</div>
+          <div class="kpi-value" style="color:${d.open_doubts_count > 0 ? "var(--accent)" : "var(--success)"};">${d.open_doubts_count ?? 0}</div>
+          <div class="kpi-sub">${d.total_doubts_count ?? 0} total doubts • Click to view</div>
+        </div>
+      </section>
+
+      ${alertsHtml}
+
+      <div class="subtabs" role="tablist" aria-label="Teacher sections">
+        <button class="subtab teacher-subtab ${state.teacherTab === "overview" ? "active" : ""}" type="button" data-tab="overview">
+          📊 Class Overview
+        </button>
+        <button class="subtab teacher-subtab ${state.teacherTab === "doubts" ? "active" : ""}" type="button" data-tab="doubts">
+          🙋 Student Doubts ${(d.open_doubts_count || 0) > 0 ? `<span class="nav-badge alert">${d.open_doubts_count}</span>` : ""}
+        </button>
+        <button class="subtab teacher-subtab ${state.teacherTab === "leaderboard" ? "active" : ""}" type="button" data-tab="leaderboard">
+          🏆 Leaderboard & Badges
+        </button>
+      </div>
+
+      ${tabContentHtml}
+      ${modalHtml}
+    `;
+
+    document.getElementById("dash-lang-filter")?.addEventListener("change", async (e) => {
+      state.teacherFilterLang = e.target.value;
+      await loadDashboard();
+    });
+    document.getElementById("live-refresh-btn")?.addEventListener("click", () => {
+      state.teacherAutoRefresh = !state.teacherAutoRefresh;
+      syncLiveRefresh();
+      showToast(state.teacherAutoRefresh ? "Live auto-refresh enabled (every 5s)." : "Live auto-refresh paused.");
+      render();
+    });
+    document.getElementById("refresh-dash-btn")?.addEventListener("click", () => loadDashboard());
+    document.getElementById("reset-dash-btn")?.addEventListener("click", async () => {
+      state.dashboardData = await API.resetDashboard();
+      state.languages = await API.languages();
+      state.doubts = await API.doubts({ lang: state.teacherFilterLang });
+      state.homeFaqs = await API.doubts({ faq_only: true });
+      state.teacherReplyDrafts = {};
+      updateNavTabs();
+      showToast("Demo classroom data & doubts reset.");
+      render();
+    });
+
+    document.getElementById("kpi-doubts-card")?.addEventListener("click", () => {
+      state.teacherTab = "doubts";
+      render();
+    });
+
+    root.querySelectorAll(".teacher-subtab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.teacherTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    // Teacher Doubt Queue bindings
+    document.getElementById("teacher-name-input")?.addEventListener("input", (e) => {
+      state.teacherName = e.target.value;
+      localStorage.setItem("bolo_teacher_name", state.teacherName);
+    });
+    root.querySelectorAll(".t-doubt-filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.teacherDoubtFilter = btn.dataset.filter;
+        render();
+      });
+    });
+    root.querySelectorAll(".t-listen-doubt-btn").forEach((btn) => {
+      btn.addEventListener("click", () => speakDoubtOrReply(btn.dataset.lang, btn.dataset.text));
+    });
+    root.querySelectorAll(".t-reply-textarea").forEach((ta) => {
+      ta.addEventListener("input", (e) => {
+        state.teacherReplyDrafts[ta.dataset.id] = e.target.value;
+      });
+    });
+    root.querySelectorAll(".t-suggest-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          const res = await API.suggestDoubtReply(btn.dataset.id);
+          state.teacherReplyDrafts[btn.dataset.id] = res.suggested_reply;
+          render();
+          showToast("Smart reply drafted — review and send!");
+        } catch (err) {
+          showToast("Could not draft reply: " + err.message);
+        }
+      });
+    });
+    root.querySelectorAll(".t-voice-reply-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.id;
+        const langMeta = langMetaById(btn.dataset.lang);
+        toggleDictation({
+          key: `teacher_reply:${id}`,
+          langCode: langMeta.speech_code,
+          onText: (txt) => {
+            const prev = (state.teacherReplyDrafts[id] || "").trim();
+            state.teacherReplyDrafts[id] = prev ? `${prev} ${txt}` : txt;
+          },
+        });
+      });
+    });
+    root.querySelectorAll(".t-pin-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await API.togglePinDoubt(btn.dataset.id);
+          await loadDashboard();
+          state.homeFaqs = await API.doubts({ faq_only: true });
+          showToast("Updated Class FAQ pin.");
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    });
+    root.querySelectorAll(".teacher-reply-form").forEach((form) => {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = form.dataset.doubtId;
+        const ta = form.querySelector(".t-reply-textarea");
+        const pinEl = form.querySelector(".t-pin-checkbox");
+        const replyText = (ta?.value || "").trim();
+        if (replyText.length < 2) {
+          showToast("Please write an explanation before sending.");
+          return;
+        }
+        try {
+          await API.replyDoubt(id, {
+            teacher_name: state.teacherName.trim() || "Teacher",
+            reply_text: replyText,
+            pin_to_faq: Boolean(pinEl?.checked),
+          });
+          delete state.teacherReplyDrafts[id];
+          showToast("Reply sent to student!");
+          await loadDashboard();
+          state.homeFaqs = await API.doubts({ faq_only: true });
+        } catch (err) {
+          showToast("Could not send reply: " + err.message);
+        }
+      });
+    });
+
+    // Custom question modal bindings
+    document.getElementById("open-custom-q-btn")?.addEventListener("click", () => {
+      state.modalOpen = true;
+      render();
+    });
+    document.getElementById("close-modal-btn")?.addEventListener("click", () => {
+      state.modalOpen = false;
+      render();
+    });
+    document.getElementById("cancel-modal-btn")?.addEventListener("click", () => {
+      state.modalOpen = false;
+      render();
+    });
+
+    document.getElementById("custom-q-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const accepted = document
+        .getElementById("cq-accepted")
+        .value.split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const options = document
+        .getElementById("cq-options")
+        .value.split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (accepted.length < 1 || options.length < 2) {
+        showToast("Please provide at least 1 accepted keyword and 2 options.");
+        return;
+      }
+      try {
+        await API.createCustomQuestion({
+          lang: document.getElementById("cq-lang").value,
+          topic: document.getElementById("cq-topic").value,
+          difficulty: "Easy",
+          text: document.getElementById("cq-text").value,
+          hint: document.getElementById("cq-hint").value || "Say your answer out loud",
+          accepted,
+          options: options.slice(0, 4),
+          explanation: document.getElementById("cq-exp").value,
+        });
+        state.modalOpen = false;
+        state.languages = await API.languages();
+        showToast("Custom question published! Switch to Student Quiz → Full Challenge to try it.");
+        render();
+      } catch (err) {
+        showToast("Could not create question: " + err.message);
+      }
+    });
+  }
+
+  bootstrap();
+})();
