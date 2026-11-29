@@ -1,8 +1,37 @@
-// All calls to the backend live here. Nginx / dev-server forwards /api to FastAPI.
-const API_BASE_URL = "https://bolo-quiz-backend.onrender.com";
+// All calls to the backend live here.
+// Automatically uses local proxy (/api) or local FastAPI (:8000) in development,
+// and falls back to the deployed Render backend when hosted remotely.
+const API_BASE_URL = (() => {
+  const { protocol, hostname, port } = window.location;
+  if (protocol === "file:") return "http://127.0.0.1:8000";
+  if (hostname === "localhost" || hostname === "127.0.0.1") {
+    if (!port || port === "3000" || port === "8000" || port === "80" || port === "443") {
+      return "";
+    }
+    return "http://127.0.0.1:8000";
+  }
+  return "https://bolo-quiz-backend.onrender.com";
+})();
+
 const API = {
   async request(path, options = {}) {
-    const r = await fetch(API_BASE_URL + "/api" + path, options);
+    const controller = new AbortController();
+    const timeoutMs = options.timeoutMs || (API_BASE_URL ? 15000 : 8000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let r;
+    try {
+      r = await fetch(API_BASE_URL + "/api" + path, {
+        ...options,
+        signal: options.signal || controller.signal,
+      });
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        throw new Error("Request timed out");
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
     if (!r.ok) {
       let msg = "Request failed: " + r.status;
       try {

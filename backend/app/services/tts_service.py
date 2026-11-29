@@ -2,8 +2,6 @@
 import hashlib
 from pathlib import Path
 
-import edge_tts
-
 AUDIO_DIR = Path(__file__).resolve().parent.parent / "data" / "audio"
 
 VOICE_BY_LANG = {
@@ -35,6 +33,8 @@ async def synthesize_speech(lang_id: str, text: str, slow: bool = False) -> Path
     target = cache_path(lang_id, cleaned, slow=slow)
     if target.exists() and target.stat().st_size > 0:
         return target
+
+    import edge_tts
 
     voice = get_voice(lang_id)
     tmp = target.with_suffix(".tmp")

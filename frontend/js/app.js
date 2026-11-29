@@ -13,6 +13,7 @@
   const navTeacherBadge = document.getElementById("nav-teacher-badge");
   const accountPill = document.getElementById("account-pill");
   const accountPillText = document.getElementById("account-pill-text");
+  const accountAvatarEl = document.getElementById("account-avatar");
   const signoutBtn = document.getElementById("signout-btn");
   const brandHome = document.getElementById("brand-home");
   const serverPill = document.getElementById("server-pill");
@@ -253,9 +254,12 @@
     if (accountPill && accountPillText) {
       accountPill.hidden = !loggedIn;
       if (loggedIn) {
+        const fullName = state.currentUser.full_name || "";
+        const initials = fullName.trim().split(/\s+/).slice(0, 2).map(w => w[0].toUpperCase()).join("");
+        if (accountAvatarEl) accountAvatarEl.textContent = initials;
         accountPillText.textContent = teacher
-          ? `👩‍🏫 ${state.currentUser.full_name}${state.currentUser.subject ? ` • ${state.currentUser.subject}` : ""}`
-          : `🎓 ${state.currentUser.full_name} (${state.currentUser.usn_roll})`;
+          ? `${state.currentUser.full_name}${state.currentUser.subject ? ` • ${state.currentUser.subject}` : ""}`
+          : `${state.currentUser.full_name} (${state.currentUser.usn_roll})`;
       }
     }
     if (signoutBtn) signoutBtn.hidden = !loggedIn;
@@ -299,19 +303,29 @@
 
   async function bootstrap() {
     initTheme();
+    // Render immediately so the user never stares at a blank page while API calls load
+    render();
     try {
-      await API.health();
+      const [_, langs] = await Promise.all([
+        API.health(),
+        API.languages(),
+      ]);
       setServerStatus(true);
-      state.languages = await API.languages();
+      state.languages = langs;
       if (state.languages.length && !state.languages.some((l) => l.id === state.doubtForm.lang)) {
         state.doubtForm.lang = state.languages[0].id;
       }
-      await refreshGlobalBadges();
-      await loadDoubtFormQuestions(state.doubtForm.lang);
+      render();
+
+      const tasks = [
+        refreshGlobalBadges(),
+        loadDoubtFormQuestions(state.doubtForm.lang),
+      ];
       if (isTeacher() && state.view === "teacher") {
-        await loadDashboard({ silent: true });
+        tasks.push(loadDashboard({ silent: true }));
         syncLiveRefresh();
       }
+      await Promise.allSettled(tasks);
     } catch (err) {
       setServerStatus(false);
     }
@@ -543,6 +557,7 @@
         state.bestStreak = Math.max(state.bestStreak, state.streak);
         state.score += 10 + (state.streak > 1 ? (state.streak - 1) * 2 : 0);
         Confetti.burst(42);
+        if (state.streak >= 3) showStreakCelebration(state.streak);
       } else {
         state.streak = 0;
       }
@@ -822,11 +837,53 @@
     });
   }
 
+
+  // ── HELPER: animated counter ───────────────────────────────
+  function animateCounter(el, target, suffix = "%", durationMs = 900) {
+    if (!el) return;
+    const start = 0;
+    const startTime = performance.now();
+    function step(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / durationMs, 1);
+      const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+      const val = Math.round(start + (target - start) * eased);
+      el.textContent = val + suffix;
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // ── HELPER: streak celebration ──────────────────────────────
+  let streakCelebTimer = null;
+  function showStreakCelebration(streak) {
+    const existing = document.getElementById("streak-celeb");
+    if (existing) existing.remove();
+    clearTimeout(streakCelebTimer);
+    const el = document.createElement("div");
+    el.id = "streak-celeb";
+    el.className = "streak-celebration";
+    const msgs = ["On fire!", "Unstoppable!", "Amazing streak!", "Keep going!"];
+    el.innerHTML = `<span class="s-emoji">🔥</span><div><div style="font-size:1.1rem;">${streak}x Streak!</div><div style="font-size:0.78rem;opacity:0.9;">${msgs[(streak - 3) % msgs.length]}</div></div>`;
+    document.body.appendChild(el);
+    streakCelebTimer = setTimeout(() => el.remove(), 2800);
+  }
+
+  // ── HELPER: page transition wrapper ───────────────────────
+  function withPageTransition(renderFn) {
+    root.classList.add("page-enter");
+    renderFn();
+    root.addEventListener("animationend", () => root.classList.remove("page-enter"), { once: true });
+  }
+
   // -------------------- RENDERERS --------------------
 
   function render() {
     state.view = guardView(state.view);
     updateNavTabs();
+    root.classList.remove("page-enter");
+    void root.offsetWidth; // force reflow for animation restart
+    root.classList.add("page-enter");
     if (state.view === "home") renderHome();
     else if (state.view === "quiz") renderQuiz();
     else if (state.view === "results") renderResults();
@@ -911,6 +968,32 @@
           .join("")
       : `<div style="color:var(--ink-muted); font-size:0.9rem;">Ask a question in the Doubt Desk to see teacher answers here.</div>`;
 
+    // Build live stats strip
+    const ds = state.dashboardData || {};
+    const statsHtml = `
+      <div class="live-stats-strip">
+        <div class="live-stat-item">
+          <div class="live-stat-num" style="color:var(--brand);">${ds.total_students || 0}</div>
+          <div class="live-stat-label">Students</div>
+        </div>
+        <div class="live-stat-item">
+          <div class="live-stat-num" style="color:var(--success);">${ds.total_attempts || 0}</div>
+          <div class="live-stat-label">Total Attempts</div>
+        </div>
+        <div class="live-stat-item">
+          <div class="live-stat-num" style="color:var(--accent);">${ds.open_doubts_count || 0}</div>
+          <div class="live-stat-label">Open Doubts</div>
+        </div>
+        <div class="live-stat-item">
+          <div class="live-stat-num" style="color:var(--purple);">${ds.overall_accuracy_pct || 0}%</div>
+          <div class="live-stat-label">Class Accuracy</div>
+        </div>
+        <div class="live-stat-item">
+          <div class="live-stat-num" style="color:var(--cyan);">${state.languages.length}</div>
+          <div class="live-stat-label">Languages</div>
+        </div>
+      </div>`;
+
     root.innerHTML = `
       <section class="hero">
         <div>
@@ -946,6 +1029,7 @@
       </section>
 
       ${offlineBanner}
+      ${statsHtml}
 
       <section class="setup-bar" aria-label="Quiz settings">
         <div class="field-group">
@@ -1530,6 +1614,10 @@
       </section>
       ${renderDoubtModal()}
     `;
+
+    // Animate score counter
+    const scoreEl = document.querySelector(".score-ring-text strong");
+    if (scoreEl) animateCounter(scoreEl, accPct, "%", 1000);
 
     document.getElementById("retry-missed-btn")?.addEventListener("click", () => {
       startQuiz(state.selectedLang, missedQuestions);
@@ -2467,7 +2555,10 @@
                   </div>
                 </div>
               </td>
-              <td><code>${esc(s.usn_roll)}</code></td>
+              <td>
+                <code>${esc(s.usn_roll)}</code>
+                <button class="copy-btn" type="button" title="Copy USN" data-copy="${esc(s.usn_roll)}">📋</button>
+              </td>
               <td>${esc(s.student_class)}${s.section ? ` (${esc(s.section)})` : ""}</td>
               <td>
                 <div>${esc(s.email)}</div>
@@ -2782,23 +2873,34 @@
       : "";
 
     const loginCardHtml = `
-      <section class="card" style="${!u ? "border-color: color-mix(in srgb, var(--brand) 38%, var(--line));" : ""}">
-        <h2 style="margin:0 0 8px; font-family:var(--font-display); font-size:1.18rem;">🔑 Sign In to Your Account</h2>
-        <p style="margin:0 0 14px; font-size:0.86rem; color:var(--ink-muted);">
-          Sign in with your registered email address or try a sample Student / Teacher account.
-        </p>
+      <section class="card" style="${!u ? "border-color: color-mix(in srgb, var(--brand) 38%, var(--line)); box-shadow: var(--shadow-lg);" : ""}">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px;">
+          <div style="width:40px;height:40px;border-radius:12px;background:var(--grad-brand);display:grid;place-items:center;color:#fff;font-size:1.1rem;">🔑</div>
+          <div>
+            <h2 style="margin:0; font-family:var(--font-display); font-size:1.18rem;">Sign In to Your Account</h2>
+            <p style="margin:0; font-size:0.80rem; color:var(--ink-muted);">Use your registered email to continue</p>
+          </div>
+        </div>
         <form id="login-form" class="form-grid">
           <div class="field-group">
-            <label for="login-email-input">Registered Email</label>
-            <input id="login-email-input" class="input" type="email" placeholder="e.g., aarav.sharma@school.edu.in" required>
+            <label for="login-email-input">Registered Email Address</label>
+            <input id="login-email-input" class="input" type="email" placeholder="e.g., aarav.sharma@school.edu.in" required autocomplete="email">
           </div>
           <button class="btn btn-primary" type="submit">Sign In →</button>
         </form>
-        <div style="margin-top:14px; padding-top:14px; border-top:1px dashed var(--line);">
-          <div style="font-size:0.78rem; font-weight:700; color:var(--ink-muted); text-transform:uppercase; margin-bottom:8px;">Quick Demo Accounts</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-ghost btn-sm quick-login-btn" type="button" data-email="aarav.sharma@school.edu.in">🎓 Aarav (Student)</button>
-            <button class="btn btn-ghost btn-sm quick-login-btn" type="button" data-email="meena.math@school.edu.in">👩‍🏫 Meena Ma'am (Teacher)</button>
+        <div style="margin-top:18px; padding-top:16px; border-top:1px dashed var(--line);">
+          <div style="font-size:0.72rem; font-weight:800; color:var(--ink-muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:10px;">Try a Demo Account</div>
+          <div class="demo-login-grid">
+            <button class="demo-login-card quick-login-btn" type="button" data-email="aarav.sharma@school.edu.in">
+              <span class="dlc-role">Student</span>
+              <span class="dlc-name">🎓 Aarav Sharma</span>
+              <span class="dlc-email">aarav.sharma@school.edu.in</span>
+            </button>
+            <button class="demo-login-card quick-login-btn" type="button" data-email="meena.math@school.edu.in">
+              <span class="dlc-role">Teacher</span>
+              <span class="dlc-name">👩‍🏫 Meena Ma'am</span>
+              <span class="dlc-email">meena.math@school.edu.in</span>
+            </button>
           </div>
         </div>
       </section>`;
@@ -2829,22 +2931,42 @@
         </form>
       </section>`;
 
+    const heroPanel = `
+      <div class="auth-hero-banner">
+        <h2>🎙️ Voice-First Learning for India</h2>
+        <p>Bolo Quiz helps students speak answers in Hindi, Kannada, Tamil &amp; English — building real fluency through voice, smart feedback &amp; misconception diagnostics.</p>
+        <div class="auth-hero-features">
+          <div class="auth-hero-feature"><span class="auth-hero-feature-dot"></span>Multilingual voice recognition (code-mixed)</div>
+          <div class="auth-hero-feature"><span class="auth-hero-feature-dot"></span>Misconception diagnostics &amp; targeted feedback</div>
+          <div class="auth-hero-feature"><span class="auth-hero-feature-dot"></span>Live teacher dashboard &amp; class doubt desk</div>
+          <div class="auth-hero-feature"><span class="auth-hero-feature-dot"></span>Class ranking, study analytics &amp; heatmap</div>
+          <div class="auth-hero-feature"><span class="auth-hero-feature-dot"></span>Works offline · No AI keys required</div>
+        </div>
+      </div>`;
+
     root.innerHTML = `
       <div class="dash-header">
         <div>
-          <h1>${u ? "Classroom Registration & Accounts" : "Welcome to Bolo Quiz — Login"}</h1>
+          <h1>${u ? "Classroom Registration & Accounts" : "Welcome to Bolo Quiz"}</h1>
           <div style="color:var(--ink-muted); font-size:0.95rem;">
             ${
               u
-                ? "Teachers can register new Students (Full Name, Class, USN/Roll No, Email) or Teachers (Name, Subject, Email)"
-                : "Sign in to your Student or Teacher account, or register below to get started"
+                ? "Register new Students (Full Name, Class, USN/Roll No, Email) or Teachers (Name, Subject, Email)"
+                : "Sign in to your account, or register to get started — it's free & instant"
             }
           </div>
         </div>
       </div>
 
       <div class="auth-grid">
-        ${u ? `${registerCardHtml}<div>${activeProfileCard}${loginCardHtml}</div>` : `${loginCardHtml}${registerCardHtml}`}
+        <div>
+          ${loginCardHtml}
+          ${registerCardHtml}
+        </div>
+        <aside>
+          ${heroPanel}
+          ${u ? activeProfileCard : ""}
+        </aside>
       </div>
     `;
 
@@ -2897,7 +3019,7 @@
           } else {
             setCurrentUser(user);
             await refreshGlobalBadges();
-            showToast(`Welcome ${user.full_name}! Opening Teacher Dashboard.`);
+            showToast(`Welcome, ${user.full_name}! 🎉`); Confetti.burst(60);
             state.view = "teacher";
             render();
             await loadDashboard();
@@ -2914,7 +3036,8 @@
         const user = await API.loginByEmail(email);
         setCurrentUser(user);
         await refreshGlobalBadges();
-        showToast(`Signed in as ${user.full_name} (${user.role})`);
+        showToast(`Welcome, ${user.full_name}! 🎉`);
+        Confetti.burst(60);
         if (user.role === "teacher") {
           state.view = "teacher";
           render();
@@ -2994,7 +3117,10 @@
                 <strong>${esc(s.student_name)}</strong>
                 ${isSelf ? `<span class="tag" style="margin-left:6px;">You</span>` : ""}
               </td>
-              <td><code>${esc(s.usn_roll)}</code></td>
+              <td>
+                <code>${esc(s.usn_roll)}</code>
+                <button class="copy-btn" type="button" title="Copy USN" data-copy="${esc(s.usn_roll)}">📋</button>
+              </td>
               <td>${esc(s.student_class)}${s.section ? ` (${esc(s.section)})` : ""}</td>
               <td><strong>${s.points} pts</strong></td>
               <td>${s.accuracy_pct}% <small style="color:var(--ink-muted);">(${s.correct}/${s.attempts})</small></td>
@@ -3061,6 +3187,14 @@
       await loadRankingView();
     });
     document.getElementById("refresh-ranking-btn")?.addEventListener("click", loadRankingView);
+    root.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        navigator.clipboard?.writeText(btn.dataset.copy || "").then(() => {
+          btn.textContent = "✅";
+          setTimeout(() => { btn.textContent = "📋"; }, 1500);
+        }).catch(() => showToast("Copy not supported in this browser."));
+      });
+    });
   }
 
   function renderStudyDetails() {
