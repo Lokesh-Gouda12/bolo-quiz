@@ -1,7 +1,8 @@
 // All calls to the backend live here. Nginx / dev-server forwards /api to FastAPI.
+const API_BASE_URL = "https://bolo-quiz-backend.onrender.com";
 const API = {
   async request(path, options = {}) {
-    const r = await fetch("/api" + path, options);
+    const r = await fetch(API_BASE_URL + "/api" + path, options);
     if (!r.ok) {
       let msg = "Request failed: " + r.status;
       try {
@@ -35,7 +36,7 @@ const API = {
   dashboardSummary: (lang = "all") =>
     API.get(`/dashboard/summary?lang=${encodeURIComponent(lang)}`),
   exportDashboardCsvUrl: (lang = "all") =>
-    `/api/dashboard/export?lang=${encodeURIComponent(lang)}`,
+    API_BASE_URL + `/api/dashboard/export?lang=${encodeURIComponent(lang)}`,
   logAttempt: (payload) => API.post("/dashboard/attempts", payload),
   resetDashboard: () => API.post("/dashboard/reset", {}),
   doubts: ({ lang = "all", status = "all", student_name = "", question_id = "", faq_only = false } = {}) => {
@@ -74,7 +75,7 @@ const API = {
     if (search.trim()) params.set("search", search.trim());
     if (student_class && student_class !== "all") params.set("student_class", student_class);
     const qs = params.toString();
-    return "/api/students/export" + (qs ? "?" + qs : "");
+    return API_BASE_URL + "/api/students/export" + (qs ? "?" + qs : "");
   },
   ranking: (student_class = "all") =>
     API.get(
