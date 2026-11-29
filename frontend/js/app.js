@@ -579,6 +579,7 @@
         mode: inputMode,
         correct: res.correct,
         explanation: res.explanation,
+        explanation_native: res.explanation_native || res.explanation || "",
         correctAnswer: res.correct_answer,
         elapsedMs,
         misconception: misconceptionData,
@@ -1123,6 +1124,7 @@
             nativeText: lang.greeting || lang.name,
             phoneticText: lang.greeting_phonetic || lang.greeting || lang.name,
             langCode: lang.speech_code,
+            langId: lang.id,
             slow: state.slowAudio,
           });
           if (!res.ok) {
@@ -1245,7 +1247,7 @@
                 )}</p>`
               : ""
           }
-          <p style="margin:0;">${esc(state.lastCheck.explanation)}</p>
+          <p style="margin:0;">${esc(state.lastCheck.explanation_native || state.lastCheck.explanation)}</p>
           <div class="feedback-actions">
             <button id="speak-exp-btn" class="btn btn-ghost btn-sm" type="button">🔊 Read Explanation</button>
             <button id="feedback-ask-doubt-btn" class="btn btn-ghost btn-sm" type="button">🙋 Ask Teacher a Doubt</button>
@@ -1401,6 +1403,7 @@
         nativeText: q.speak_native || q.text,
         phoneticText: q.speak_phonetic || q.text,
         langCode: state.selectedLang.speech_code,
+        langId: state.selectedLang.id,
         slow: state.slowAudio,
       });
       if (!res.ok) {
@@ -1461,6 +1464,7 @@
         nativeText: state.lastCheck?.explanation_native || state.lastCheck?.explanation || "",
         phoneticText: state.lastCheck?.explanation || "",
         langCode: state.selectedLang.speech_code,
+        langId: state.selectedLang.id,
         slow: state.slowAudio,
       });
     });
@@ -1471,6 +1475,7 @@
           nativeText: state.lastMisconception.feedback_native || state.lastMisconception.feedback,
           phoneticText: state.lastMisconception.feedback,
           langCode: state.selectedLang.speech_code,
+          langId: state.selectedLang.id,
           slow: state.slowAudio,
         });
       }
@@ -1535,7 +1540,7 @@
           <div style="font-size:0.86rem; color:var(--ink-muted);">
             Your answer: <strong>“${esc(r.spoken)}”</strong> (${esc(r.mode)}) • ${(r.elapsedMs / 1000).toFixed(1)}s
           </div>
-          <div style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;">${esc(r.explanation)}</div>
+          <div style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;">${esc(r.explanation_native || r.explanation)}</div>
         </div>
         <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
           <span class="review-badge ${r.correct ? "ok" : "no"}">${r.correct ? "✓ Correct" : "✕ Review"}</span>
@@ -1649,17 +1654,157 @@
     wireDoubtModalEvents();
   }
 
+  const DOUBT_I18N = {
+    en: {
+      title: "Student Doubt Desk",
+      subtitle: "Speak or type any question you didn't understand — teachers answer directly & pin helpful Class FAQs",
+      backBtn: "← Back to Quiz",
+      askTitle: "🙋 Ask a New Doubt",
+      yourName: "Your Name",
+      language: "Language",
+      topic: "Topic",
+      relatedQuestion: "Related Quiz Question (Optional)",
+      generalDoubtOpt: "General Doubt (Not tied to a quiz question)",
+      askLabel: "Ask Your Doubt in English or Mix Languages",
+      listening: "⏹️ Listening...",
+      speakBtn: "🎙️ Speak in English",
+      placeholder: "e.g., Ma'am, why does photosynthesis need sunlight?",
+      submitBtn: "Submit Doubt to Teacher →",
+      tabAll: "All Doubts",
+      tabAnswered: "✓ Answered",
+      tabOpen: "⏳ Waiting",
+      tabFaq: "⭐ Class FAQs",
+      mineOnly: "My Doubts Only",
+      allLangs: "All Languages",
+      empty: "No doubts match your current filter yet. Ask one above!",
+      statusAnswered: "✓ Answered",
+      statusWaiting: "⏳ Waiting for Teacher",
+      linkedQ: "Linked Question:",
+      studentSaid: "Student said:",
+      replied: "replied",
+      listenExp: "🔊 Listen to Explanation",
+      hearDoubt: "🔊 Hear Doubt",
+      sameDoubt: "👍 Same Doubt",
+      classFaq: "⭐ Class FAQ",
+      voiceMode: "🎤 Voice",
+      typedMode: "⌨️ Typed",
+    },
+    hi: {
+      title: "छात्र संदेह डेस्क (Doubt Desk)",
+      subtitle: "जो भी प्रश्न समझ न आया हो उसे बोलकर या लिखकर पूछें — शिक्षक सीधे उत्तर देंगे",
+      backBtn: "← क्विज़ पर वापस जाएँ",
+      askTitle: "🙋 नया संदेह पूछें",
+      yourName: "आपका नाम",
+      language: "भाषा",
+      topic: "विषय",
+      relatedQuestion: "संबंधित क्विज़ प्रश्न (वैकल्पिक)",
+      generalDoubtOpt: "सामान्य संदेह (किसी प्रश्न से जुड़ा नहीं)",
+      askLabel: "अपना संदेह हिन्दी में बोलें या लिखें",
+      listening: "⏹️ सुन रहे हैं...",
+      speakBtn: "🎙️ हिन्दी में बोलें",
+      placeholder: "जैसे: मैम, पौधे धूप से खाना कैसे बनाते हैं?",
+      submitBtn: "शिक्षक को संदेह भेजें →",
+      tabAll: "सभी संदेह",
+      tabAnswered: "✓ उत्तरित",
+      tabOpen: "⏳ प्रतीक्षा में",
+      tabFaq: "⭐ कक्षा FAQ",
+      mineOnly: "केवल मेरे संदेह",
+      allLangs: "सभी भाषाएँ",
+      empty: "अभी कोई संदेह नहीं मिला। ऊपर एक नया संदेह पूछें!",
+      statusAnswered: "✓ उत्तरित",
+      statusWaiting: "⏳ शिक्षक के उत्तर की प्रतीक्षा",
+      linkedQ: "संबंधित प्रश्न:",
+      studentSaid: "छात्र ने कहा:",
+      replied: "ने उत्तर दिया",
+      listenExp: "🔊 व्याख्या सुनें",
+      hearDoubt: "🔊 संदेह सुनें",
+      sameDoubt: "👍 मेरा भी यही संदेह",
+      classFaq: "⭐ कक्षा FAQ",
+      voiceMode: "🎤 आवाज़",
+      typedMode: "⌨️ टाइप किया",
+    },
+    kn: {
+      title: "ವಿದ್ಯಾರ್ಥಿ ಸಂದೇಹ ಡೆಸ್ಕ್ (Doubt Desk)",
+      subtitle: "ನಿಮಗೆ ಅರ್ಥವಾಗದ ಯಾವುದೇ ಪ್ರಶ್ನೆಯನ್ನು ಮಾತನಾಡಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ ಕೇಳಿ — ಶಿಕ್ಷಕರು ನೇರವಾಗಿ ಉತ್ತರಿಸುತ್ತಾರೆ",
+      backBtn: "← ಕ್ವಿಜ್‌ಗೆ ಹಿಂತಿರುಗಿ",
+      askTitle: "🙋 ಹೊಸ ಸಂದೇಹ ಕೇಳಿ",
+      yourName: "ನಿಮ್ಮ ಹೆಸರು",
+      language: "ಭಾಷೆ",
+      topic: "ವಿಷಯ",
+      relatedQuestion: "ಸಂಬಂಧಿತ ಕ್ವಿಜ್ ಪ್ರಶ್ನೆ (ಐಚ್ಛಿಕ)",
+      generalDoubtOpt: "ಸಾಮಾನ್ಯ ಸಂದೇಹ (ಪ್ರಶ್ನೆಗೆ ಸಂಬಂಧಿಸಿಲ್ಲ)",
+      askLabel: "ನಿಮ್ಮ ಸಂದೇಹವನ್ನು ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ ಅಥವಾ ಬರೆಯಿರಿ",
+      listening: "⏹️ ಕೇಳುತ್ತಿದ್ದೇವೆ...",
+      speakBtn: "🎙️ ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ",
+      placeholder: "ಉದಾ: ಸರ್, ಗಿಡಗಳಿಗೆ ಆಹಾರ ತಯಾರು ಮಾಡಲು ಬೆಳಕು ಯಾಕೆ ಬೇಕು?",
+      submitBtn: "ಶಿಕ್ಷಕರಿಗೆ ಸಂದೇಹ ಕಳುಹಿಸಿ →",
+      tabAll: "ಎಲ್ಲಾ ಸಂದೇಹಗಳು",
+      tabAnswered: "✓ ಉತ್ತರಿಸಲಾಗಿದೆ",
+      tabOpen: "⏳ ಕಾಯುತ್ತಿದೆ",
+      tabFaq: "⭐ ತರಗತಿ FAQ",
+      mineOnly: "ನನ್ನ ಸಂದೇಹಗಳು ಮಾತ್ರ",
+      allLangs: "ಎಲ್ಲಾ ಭಾಷೆಗಳು",
+      empty: "ಈ ಫಿಲ್ಟರ್‌ಗೆ ಯಾವುದೇ ಸಂದೇಹಗಳಿಲ್ಲ. ಮೇಲೆ ಹೊಸ ಸಂದೇಹ ಕೇಳಿ!",
+      statusAnswered: "✓ ಉತ್ತರಿಸಲಾಗಿದೆ",
+      statusWaiting: "⏳ ಶಿಕ್ಷಕರ ಉತ್ತರಕ್ಕಾಗಿ ಕಾಯುತ್ತಿದೆ",
+      linkedQ: "ಸಂಬಂಧಿತ ಪ್ರಶ್ನೆ:",
+      studentSaid: "ವಿದ್ಯಾರ್ಥಿ ಹೇಳಿದ್ದು:",
+      replied: "ಉತ್ತರಿಸಿದ್ದಾರೆ",
+      listenExp: "🔊 ವಿವರಣೆ ಕೇಳಿ",
+      hearDoubt: "🔊 ಸಂದೇಹ ಕೇಳಿ",
+      sameDoubt: "👍 ನನಗೂ ಇದೇ ಸಂದೇಹ",
+      classFaq: "⭐ ತರಗತಿ FAQ",
+      voiceMode: "🎤 ಧ್ವನಿ",
+      typedMode: "⌨️ ಟೈಪ್",
+    },
+    ta: {
+      title: "மாணவர் சந்தேக மேசை (Doubt Desk)",
+      subtitle: "புரியாத கேள்விகளைப் பேசியோ தட்டச்சு செய்தோ கேளுங்கள் — ஆசிரியர்கள் நேரடியாக பதிலளிப்பார்கள்",
+      backBtn: "← வினாடி-வினாவிற்குத் திரும்பு",
+      askTitle: "🙋 புதிய சந்தேகம் கேளுங்கள்",
+      yourName: "உங்கள் பெயர்",
+      language: "மொழி",
+      topic: "தலைப்பு",
+      relatedQuestion: "தொடர்புடைய கேள்வி (விருப்பம்)",
+      generalDoubtOpt: "பொதுவான சந்தேகம் (கேள்வியுடன் இணைக்கப்படவில்லை)",
+      askLabel: "உங்கள் சந்தேகத்தைத் தமிழில் பேசுங்கள் அல்லது எழுதுங்கள்",
+      listening: "⏹️ கேட்கிறது...",
+      speakBtn: "🎙️ தமிழில் பேசுங்கள்",
+      placeholder: "எ.கா: மேம், 1/2 + 1/2 எப்படி 1 ஆகும்?",
+      submitBtn: "ஆசிரியருக்கு சந்தேகம் அனுப்பு →",
+      tabAll: "அனைத்து சந்தேகங்கள்",
+      tabAnswered: "✓ பதிலளிக்கப்பட்டது",
+      tabOpen: "⏳ காத்திருக்கிறது",
+      tabFaq: "⭐ வகுப்பு FAQ",
+      mineOnly: "என் சந்தேகங்கள் மட்டும்",
+      allLangs: "அனைத்து மொழிகள்",
+      empty: "இந்த வடிகட்டிக்கு சந்தேகங்கள் இல்லை. மேலே புதிய சந்தேகம் கேளுங்கள்!",
+      statusAnswered: "✓ பதிலளிக்கப்பட்டது",
+      statusWaiting: "⏳ ஆசிரியர் பதிலுக்காக காத்திருக்கிறது",
+      linkedQ: "தொடர்புடைய கேள்வி:",
+      studentSaid: "மாணவர் கூறியது:",
+      replied: "பதிலளித்தார்",
+      listenExp: "🔊 விளக்கத்தைக் கேளுங்கள்",
+      hearDoubt: "🔊 சந்தேகத்தைக் கேளுங்கள்",
+      sameDoubt: "👍 எனக்கும் இதே சந்தேகம்",
+      classFaq: "⭐ வகுப்பு FAQ",
+      voiceMode: "🎤 குரல்",
+      typedMode: "⌨️ தட்டச்சு",
+    },
+  };
+
   function renderDoubts() {
     const df = state.doubtForm;
     const langMeta = langMetaById(df.lang);
+    const t = DOUBT_I18N[df.lang] || DOUBT_I18N.en;
     const isMicOn = state.dictatingKey === "desk_doubt";
 
     const questionOptions = [
-      `<option value="">General Doubt (Not tied to a quiz question)</option>`,
+      `<option value="">${esc(t.generalDoubtOpt)}</option>`,
       ...(df.questionsCache || []).map(
         (q) =>
           `<option value="${esc(q.id)}" ${df.question_id === q.id ? "selected" : ""}>[${esc(q.topic)}] ${esc(
-            q.text
+            q.speak_native || q.text
           )}</option>`
       ),
     ].join("");
@@ -1673,20 +1818,20 @@
               <div class="doubt-meta">
                 <strong>${esc(d.student_name)}</strong>
                 <span class="tag">${esc(d.lang_english)} • ${esc(d.topic)}</span>
-                <span class="mode-pill">${d.input_mode === "voice" ? "🎤 Voice" : "⌨️ Typed"}</span>
+                <span class="mode-pill">${d.input_mode === "voice" ? t.voiceMode : t.typedMode}</span>
                 <span>${formatRelTime(d.created_at)}</span>
-                ${d.pinned_faq ? `<span class="tag" style="background:var(--accent-soft); color:var(--accent);">⭐ Class FAQ</span>` : ""}
+                ${d.pinned_faq ? `<span class="tag" style="background:var(--accent-soft); color:var(--accent);">${esc(t.classFaq)}</span>` : ""}
               </div>
               <span class="doubt-status ${d.status}">
-                ${d.status === "answered" ? "✓ Answered" : "⏳ Waiting for Teacher"}
+                ${d.status === "answered" ? t.statusAnswered : t.statusWaiting}
               </span>
             </div>
 
             ${
               d.question_text
                 ? `<div class="doubt-context">
-                    <strong>Linked Question:</strong> ${esc(d.question_text)}
-                    ${d.student_answer ? ` • <span>Student said: <code>${esc(d.student_answer)}</code></span>` : ""}
+                    <strong>${esc(t.linkedQ)}</strong> ${esc(d.question_text)}
+                    ${d.student_answer ? ` • <span>${esc(t.studentSaid)} <code>${esc(d.student_answer)}</code></span>` : ""}
                   </div>`
                 : ""
             }
@@ -1697,9 +1842,9 @@
               d.status === "answered" && d.reply_text
                 ? `<div class="teacher-reply-box">
                     <div class="teacher-reply-head">
-                      <span>👩‍🏫 ${esc(d.teacher_name || "Teacher")} replied ${d.replied_at ? `• ${formatRelTime(d.replied_at)}` : ""}</span>
+                      <span>👩‍🏫 ${esc(d.teacher_name || "Teacher")} ${esc(t.replied)} ${d.replied_at ? `• ${formatRelTime(d.replied_at)}` : ""}</span>
                       <button class="btn btn-ghost btn-sm listen-doubt-reply-btn" type="button" data-lang="${esc(d.lang)}" data-text="${esc(d.reply_text)}">
-                        🔊 Listen to Explanation
+                        ${esc(t.listenExp)}
                       </button>
                     </div>
                     <div>${esc(d.reply_text)}</div>
@@ -1709,39 +1854,39 @@
 
             <div class="doubt-actions-row">
               <button class="btn btn-ghost btn-sm listen-doubt-q-btn" type="button" data-lang="${esc(d.lang)}" data-text="${esc(d.doubt_text)}">
-                🔊 Hear Doubt
+                ${esc(t.hearDoubt)}
               </button>
               <button class="btn btn-ghost btn-sm upvote-doubt-btn" type="button" data-id="${esc(d.id)}">
-                👍 Same Doubt (${d.upvotes || 0})
+                ${esc(t.sameDoubt)} (${d.upvotes || 0})
               </button>
             </div>
           </article>`
           )
           .join("")
-      : `<div class="card" style="text-align:center; color:var(--ink-muted);">No doubts match your current filter yet. Ask one above!</div>`;
+      : `<div class="card" style="text-align:center; color:var(--ink-muted);">${esc(t.empty)}</div>`;
 
     root.innerHTML = `
       <div class="doubt-shell">
         <div class="dash-header" style="margin-bottom:0;">
           <div>
-            <h1>Student Doubt Desk</h1>
+            <h1>${esc(t.title)}</h1>
             <div style="color:var(--ink-muted); font-size:0.95rem;">
-              Speak or type any question you didn't understand — teachers answer directly & pin helpful Class FAQs
+              ${esc(t.subtitle)}
             </div>
           </div>
-          <button id="doubt-back-quiz-btn" class="btn btn-ghost btn-sm" type="button">← Back to Quiz</button>
+          <button id="doubt-back-quiz-btn" class="btn btn-ghost btn-sm" type="button">${esc(t.backBtn)}</button>
         </div>
 
         <section class="card">
-          <h2 style="margin:0 0 14px; font-family:var(--font-display); font-size:1.18rem;">🙋 Ask a New Doubt</h2>
+          <h2 style="margin:0 0 14px; font-family:var(--font-display); font-size:1.18rem;">${esc(t.askTitle)}</h2>
           <form id="desk-doubt-form">
             <div class="doubt-composer-grid">
               <div class="field-group">
-                <label for="df-student-name">Your Name</label>
+                <label for="df-student-name">${esc(t.yourName)}</label>
                 <input id="df-student-name" class="input" type="text" maxlength="40" value="${esc(state.studentName)}" required>
               </div>
               <div class="field-group">
-                <label for="df-lang">Language</label>
+                <label for="df-lang">${esc(t.language)}</label>
                 <select id="df-lang" class="select">
                   ${state.languages
                     .map((l) => `<option value="${esc(l.id)}" ${df.lang === l.id ? "selected" : ""}>${esc(l.english)} (${esc(l.name)})</option>`)
@@ -1749,32 +1894,32 @@
                 </select>
               </div>
               <div class="field-group">
-                <label for="df-topic">Topic</label>
+                <label for="df-topic">${esc(t.topic)}</label>
                 <select id="df-topic" class="select">
                   ${["Math", "Science", "India & GK", "General"]
-                    .map((t) => `<option value="${esc(t)}" ${df.topic === t ? "selected" : ""}>${esc(t)}</option>`)
+                    .map((topicItem) => `<option value="${esc(topicItem)}" ${df.topic === topicItem ? "selected" : ""}>${esc(topicItem)}</option>`)
                     .join("")}
                 </select>
               </div>
             </div>
 
             <div class="field-group" style="margin-bottom:12px;">
-              <label for="df-question">Related Quiz Question (Optional)</label>
+              <label for="df-question">${esc(t.relatedQuestion)}</label>
               <select id="df-question" class="select">${questionOptions}</select>
             </div>
 
             <div class="field-group" style="margin-bottom:14px;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-                <label for="df-text" style="margin:0;">Ask Your Doubt in ${esc(langMeta.english)} or Mix Languages</label>
+                <label for="df-text" style="margin:0;">${esc(t.askLabel)}</label>
                 <button id="df-voice-btn" class="btn btn-ghost btn-sm ${isMicOn ? "btn-active-pill" : ""}" type="button">
-                  ${isMicOn ? "⏹️ Listening..." : `🎙️ Speak in ${esc(langMeta.english)}`}
+                  ${isMicOn ? esc(t.listening) : esc(t.speakBtn)}
                 </button>
               </div>
-              <textarea id="df-text" class="textarea" placeholder="e.g., Ma'am, photosynthesis mein paani kahan se aata hai?" required>${esc(df.doubt_text)}</textarea>
+              <textarea id="df-text" class="textarea" placeholder="${esc(t.placeholder)}" required>${esc(df.doubt_text)}</textarea>
             </div>
 
             <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
-              <button class="btn btn-primary" type="submit">Submit Doubt to Teacher →</button>
+              <button class="btn btn-primary" type="submit">${esc(t.submitBtn)}</button>
             </div>
           </form>
         </section>
@@ -1782,14 +1927,14 @@
         <section class="filter-bar">
           <div class="subtabs" style="margin-bottom:0;">
             ${[
-              ["all", "All Doubts"],
-              ["answered", "✓ Answered"],
-              ["open", "⏳ Waiting"],
-              ["faq", "⭐ Class FAQs"],
+              ["all", t.tabAll],
+              ["answered", t.tabAnswered],
+              ["open", t.tabOpen],
+              ["faq", t.tabFaq],
             ]
               .map(
                 ([val, label]) =>
-                  `<button class="subtab doubt-status-tab ${state.doubtFilterStatus === val ? "active" : ""}" type="button" data-status="${val}">${label}</button>`
+                  `<button class="subtab doubt-status-tab ${state.doubtFilterStatus === val ? "active" : ""}" type="button" data-status="${val}">${esc(label)}</button>`
               )
               .join("")}
           </div>
@@ -1797,12 +1942,12 @@
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <label class="checkbox-inline">
               <input id="df-mine-only" type="checkbox" ${state.doubtMineOnly ? "checked" : ""}>
-              My Doubts Only
+              ${esc(t.mineOnly)}
             </label>
             <select id="df-filter-lang" class="select" style="width:auto; min-width:150px;">
-              <option value="all" ${state.doubtFilterLang === "all" ? "selected" : ""}>All Languages</option>
+              <option value="all" ${state.doubtFilterLang === "all" ? "selected" : ""}>${esc(t.allLangs)}</option>
               ${state.languages
-                .map((l) => `<option value="${esc(l.id)}" ${state.doubtFilterLang === l.id ? "selected" : ""}>${esc(l.english)}</option>`)
+                .map((l) => `<option value="${esc(l.id)}" ${state.doubtFilterLang === l.id ? "selected" : ""}>${esc(l.english)} (${esc(l.name)})</option>`)
                 .join("")}
             </select>
           </div>

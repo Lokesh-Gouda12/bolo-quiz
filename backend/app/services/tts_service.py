@@ -12,12 +12,29 @@ VOICE_BY_LANG = {
 }
 
 
-def get_voice(lang_id: str) -> str:
+def _has_native_script(text: str, lang_id: str) -> bool:
+    """Return True if text contains characters from the target regional script."""
+    ranges = {
+        "hi": ("\u0900", "\u097F"),
+        "kn": ("\u0C80", "\u0CFF"),
+        "ta": ("\u0B80", "\u0BFF"),
+    }
+    if lang_id not in ranges:
+        return True
+    lo, hi = ranges[lang_id]
+    return any(lo <= ch <= hi for ch in text)
+
+
+def get_voice(lang_id: str, text: str = "") -> str:
+    # If a regional tab has pure English/ASCII text, speak it with the Indian English
+    # female neural voice rather than forcing Kannada/Tamil phonetics onto English words.
+    if text and lang_id in ("hi", "kn", "ta") and not _has_native_script(text, lang_id):
+        return VOICE_BY_LANG["en"]
     return VOICE_BY_LANG.get(lang_id, "en-IN-NeerjaNeural")
 
 
 def cache_path(lang_id: str, text: str, slow: bool = False) -> Path:
-    voice = get_voice(lang_id)
+    voice = get_voice(lang_id, text)
     rate_tag = "slow" if slow else "std"
     digest = hashlib.sha256(f"{voice}:{rate_tag}:{text}".encode("utf-8")).hexdigest()[:20]
     suffix = "_slow" if slow else ""
@@ -36,10 +53,10 @@ async def synthesize_speech(lang_id: str, text: str, slow: bool = False) -> Path
 
     import edge_tts
 
-    voice = get_voice(lang_id)
+    voice = get_voice(lang_id, cleaned)
     tmp = target.with_suffix(".tmp")
     communicate = edge_tts.Communicate(
-        cleaned, voice=voice, rate="-24%" if slow else "-4%"
+        cleaned, voice=voice, rate="-20%" if slow else "+0%", pitch="+0Hz"
     )
     await communicate.save(str(tmp))
     tmp.replace(target)

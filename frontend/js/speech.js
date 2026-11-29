@@ -7,26 +7,41 @@ const Speech = (() => {
   let audioCtx = null;
   let cachedVoices = [];
 
-  const INDIAN_VOICE_HINTS = [
-    "india",
-    "indian",
-    "ravi",
-    "heera",
+  const INDIAN_FEMALE_HINTS = [
     "neerja",
-    "prabhat",
-    "rishi",
+    "swara",
+    "sapna",
+    "pallavi",
+    "heera",
     "veena",
     "lekha",
     "kanya",
     "aditi",
-    "swara",
-    "madhur",
-    "sapna",
-    "gagan",
-    "pallavi",
-    "valluvar",
     "ananya",
     "kavya",
+    "shruti",
+    "kalpana",
+    "priya",
+    "meera",
+  ];
+
+  const MALE_VOICE_HINTS = [
+    "ravi",
+    "prabhat",
+    "madhur",
+    "gagan",
+    "valluvar",
+    "rishi",
+    "david",
+    "mark",
+    "george",
+    "daniel",
+  ];
+
+  const INDIAN_VOICE_HINTS = [
+    ...INDIAN_FEMALE_HINTS,
+    "india",
+    "indian",
     "kannada",
     "hindi",
     "tamil",
@@ -88,10 +103,12 @@ const Speech = (() => {
   function scoreVoice(v) {
     const name = (v.name || "").toLowerCase();
     let score = 0;
-    if (name.includes("natural") || name.includes("google")) score += 4;
+    if (name.includes("natural") || name.includes("online") || name.includes("google")) score += 5;
+    if (INDIAN_FEMALE_HINTS.some((h) => name.includes(h))) score += 8;
+    if (MALE_VOICE_HINTS.some((h) => name.includes(h))) score -= 6;
     if (name.includes("microsoft")) score += 2;
     if (INDIAN_VOICE_HINTS.some((h) => name.includes(h))) score += 3;
-    if (!v.localService) score += 1;
+    if (!v.localService) score += 2;
     return score;
   }
 
@@ -226,10 +243,12 @@ const Speech = (() => {
   async function tryNeuralTTS(langId, nativeText, slow = false) {
     if (!nativeText) return false;
     try {
-      const url = `/api/tts?lang=${encodeURIComponent(langId)}&text=${encodeURIComponent(nativeText)}${slow ? "&slow=true" : ""}`;
+      const base = typeof API_BASE_URL !== "undefined" ? API_BASE_URL : "";
+      const url = `${base}/api/tts?lang=${encodeURIComponent(langId)}&text=${encodeURIComponent(nativeText)}${slow ? "&slow=true" : ""}`;
       const res = await fetch(url);
       if (!res.ok) return false;
       const blob = await res.blob();
+      if (!blob || blob.size === 0) return false;
       const objUrl = URL.createObjectURL(blob);
       const audio = new Audio(objUrl);
       activeAudio = audio;

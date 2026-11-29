@@ -407,7 +407,7 @@ def get_study_details(student_name: str) -> dict:
                 "question_id": qid,
                 "question_text": q_obj.get("text", latest.get("question_text", qid)),
                 "topic": q_obj.get("topic", latest.get("topic", "General")),
-                "explanation": q_obj.get("explanation", ""),
+                "explanation": q_obj.get("explanation_native") or q_obj.get("explanation", ""),
                 "attempts": len(items),
                 "correct_count": c,
                 "status": "Mastered" if latest["correct"] else "Needs Revision",

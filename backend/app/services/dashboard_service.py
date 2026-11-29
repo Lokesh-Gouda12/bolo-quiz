@@ -246,7 +246,7 @@ def get_summary(lang_filter: str | None = None) -> dict:
                 "question_id": latest["question_id"],
                 "question_text": latest.get("question_text", ""),
                 "sample_spoken": sample_spoken,
-                "recommended_fix": m_feedback or q_obj.get("explanation", ""),
+                "recommended_fix": m_feedback or q_obj.get("explanation_native") or q_obj.get("explanation", ""),
             }
         )
     misconception_insights.sort(key=lambda x: (-x["student_count"], -x["count"], x["misconception_label"]))
