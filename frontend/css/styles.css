@@ -1544,3 +1544,148 @@ html, body {
   .auth-grid { grid-template-columns: 1fr; }
   .form-two-col { grid-template-columns: 1fr; }
 }
+
+/* ============================================================
+   MISCONCEPTION CARD — quiz feedback diagnostic
+   ============================================================ */
+.misconception-card {
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-subtle));
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+.misconception-head {
+  font-weight: 800;
+  font-size: 0.88rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.misconception-label-text {
+  font-weight: 700;
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+}
+.misconception-feedback-text {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+
+/* ============================================================
+   QUIZ TIMER BAR — 30-second animated countdown strip
+   ============================================================ */
+.timer-bar-wrap {
+  height: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.timer-bar {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--success), var(--brand), var(--accent), var(--danger));
+  background-size: 300% 100%;
+  transform-origin: left center;
+  animation: timer-drain 30s linear forwards;
+}
+.timer-bar.timer-paused {
+  animation-play-state: paused;
+}
+@keyframes timer-drain {
+  from { transform: scaleX(1); background-position: 0% 50%; }
+  60%  { background-position: 60% 50%; }
+  to   { transform: scaleX(0); background-position: 100% 50%; }
+}
+
+/* ============================================================
+   STUDY HEATMAP — 7-day activity grid
+   ============================================================ */
+.heatmap-grid {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.heatmap-cell {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+  transition: background 0.2s ease, border-color 0.2s ease;
+  cursor: default;
+  user-select: none;
+}
+.heatmap-cell.active {
+  background: color-mix(in srgb, var(--brand) 22%, var(--bg));
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.heatmap-cell.today {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+/* ============================================================
+   PRINT / EXPORT PDF — study details print styles
+   ============================================================ */
+@media print {
+  nav, .topbar, #signout-btn, .dash-controls, .btn,
+  .study-tips-list, footer { display: none !important; }
+  body { background: #fff; color: #000; }
+  .kpi-card, .card { border: 1px solid #ddd; break-inside: avoid; }
+  .bar-fill { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
+/* ============================================================
+   KEYBOARD SHORTCUT HINT — shown in quiz footer
+   ============================================================ */
+.kbd-hints {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  align-items: center;
+}
+.kbd {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  font-family: monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ============================================================
+   SKELETON LOADING PLACEHOLDER
+   ============================================================ */
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-subtle) 25%, var(--line) 50%, var(--bg-subtle) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s infinite;
+  border-radius: 8px;
+}
+@keyframes skeleton-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ============================================================
+   TOAST — make it accessible with role=status
+   ============================================================ */
+#toast[role="status"] {
+  /* already styled globally; ensure aria attrs render correctly */
+}

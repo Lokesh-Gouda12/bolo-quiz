@@ -68,6 +68,7 @@
     results: [],
     answered: false,
     lastCheck: null,
+    lastMisconception: null,
     lastSpoken: "",
     lastMode: "voice",
     hintVisible: false,
@@ -547,6 +548,16 @@
       }
       Speech.playChime(res.correct);
 
+      const misconceptionData = !res.correct && res.misconception_code
+        ? {
+            code: res.misconception_code,
+            label: res.misconception_label || "",
+            feedback: res.misconception_feedback || "",
+            feedback_native: res.misconception_feedback_native || "",
+          }
+        : null;
+      state.lastMisconception = misconceptionData;
+
       state.results.push({
         question: q,
         spoken: trimmed,
@@ -555,6 +566,7 @@
         explanation: res.explanation,
         correctAnswer: res.correct_answer,
         elapsedMs,
+        misconception: misconceptionData,
       });
 
       API.logAttempt({
@@ -565,6 +577,8 @@
         input_mode: inputMode,
         correct: res.correct,
         response_time_ms: elapsedMs,
+        misconception_code: res.misconception_code || "",
+        misconception_label: res.misconception_label || "",
       })
         .then(() => refreshGlobalBadges())
         .catch(() => {});
@@ -1131,6 +1145,16 @@
           </div>
           ${pipelineTokensHtml}
           ${
+            !ok && state.lastMisconception?.code
+              ? `<div class="misconception-card">
+                  <div class="misconception-head">🧠 What Went Wrong</div>
+                  <p class="misconception-label-text">${esc(state.lastMisconception.label)}</p>
+                  <p class="misconception-feedback-text">${esc(state.lastMisconception.feedback_native || state.lastMisconception.feedback)}</p>
+                  <button id="speak-misconception-btn" class="btn btn-ghost btn-sm" type="button">🔊 Hear Explanation</button>
+                </div>`
+              : ""
+          }
+          ${
             !ok && state.lastCheck.correct_answer
               ? `<p style="margin:0 0 6px; font-weight:700;">Correct answer: ${esc(
                   state.lastCheck.correct_answer
@@ -1174,6 +1198,12 @@
 
         <div class="progress-track" aria-label="Quiz progress">
           <div class="progress-fill" style="width:${pct}%"></div>
+        </div>
+
+        <div class="timer-bar-wrap" aria-label="Time remaining" title="30 seconds per question">
+          <div class="timer-bar${state.answered ? " timer-paused" : ""}" id="q-timer-bar"
+            style="animation-duration:30s; animation-play-state:${state.answered ? "paused" : "running"}">
+          </div>
         </div>
 
         <section class="card question-card">
@@ -1258,6 +1288,13 @@
               }>
               <button class="btn btn-accent" type="submit" ${state.answered ? "disabled" : ""}>Check</button>
             </form>
+
+            ${!state.answered && !state.voiceOnlyMode ? `<div class="kbd-hints">
+              <span><kbd class="kbd">Space</kbd> Toggle mic</span>
+              <span><kbd class="kbd">1–4</kbd> Tap option</span>
+              <span><kbd class="kbd">Enter</kbd> Submit text</span>
+              ${state.answered ? `<span><kbd class="kbd">→</kbd> Next question</span>` : ""}
+            </div>` : ""}
 
             ${optionsHtml}
           </div>
@@ -1344,7 +1381,44 @@
       });
     });
 
+    document.getElementById("speak-misconception-btn")?.addEventListener("click", async () => {
+      if (state.lastMisconception) {
+        await Speech.speakSmart({
+          nativeText: state.lastMisconception.feedback_native || state.lastMisconception.feedback,
+          phoneticText: state.lastMisconception.feedback,
+          langCode: state.selectedLang.speech_code,
+          slow: state.slowAudio,
+        });
+      }
+    });
+
     document.getElementById("next-q-btn")?.addEventListener("click", nextQuestion);
+
+    // Keyboard shortcuts: Enter=submit typed, Space=toggle mic, 1-4=tap option
+    function quizKeyHandler(e) {
+      if (state.view !== "quiz" || state.doubtModalOpen) return;
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.key === "Enter" && !state.answered) {
+        const val = document.getElementById("type-answer-input")?.value || "";
+        if (val.trim()) submitAnswer(val.trim(), "type");
+      } else if (e.key === " " && !state.answered) {
+        e.preventDefault();
+        toggleQuizMic();
+      } else if (!state.answered && ["1","2","3","4"].includes(e.key)) {
+        const q = state.questions[state.currentIndex];
+        const idx = parseInt(e.key, 10) - 1;
+        const opt = q?.options?.[idx];
+        if (opt) submitAnswer(opt, "tap");
+      } else if (e.key === "ArrowRight" && state.answered) {
+        nextQuestion();
+      }
+    }
+    document.addEventListener("keydown", quizKeyHandler);
+    // Remove handler when leaving quiz view
+    const origNextQ = document.getElementById("next-q-btn");
+    if (origNextQ) {
+      origNextQ._quizKeyCleanup = () => document.removeEventListener("keydown", quizKeyHandler);
+    }
     wireDoubtModalEvents();
   }
 
@@ -2011,6 +2085,44 @@
           </div>
         </section>
       `;
+    } else if (state.teacherTab === "misconceptions") {
+      const insights = (d.misconception_insights || []).slice().sort((a, b) => (b.student_count || 0) - (a.student_count || 0));
+      const insightCards = insights.length
+        ? insights.map((item) => `
+          <div class="misconception-card" style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+              <div>
+                <div class="misconception-head">🧠 ${esc(item.label || "Unknown Pattern")}</div>
+                <p class="misconception-label-text" style="font-size:0.88rem; color:var(--ink-muted); margin:4px 0;">
+                  <strong>${item.student_count || 1} student${(item.student_count || 1) > 1 ? "s" : ""}</strong> gave this wrong answer pattern
+                </p>
+                ${item.feedback ? `<p class="misconception-feedback-text" style="margin:6px 0 8px;">💡 <em>${esc(item.feedback)}</em></p>` : ""}
+              </div>
+              <span class="tag" style="background:var(--accent-soft); color:var(--accent); flex-shrink:0;">${esc(item.question_id || "")}</span>
+            </div>
+            ${item.sample_spoken && item.sample_spoken.length ? `
+              <div style="font-size:0.8rem; color:var(--ink-muted); font-weight:700; text-transform:uppercase; margin-bottom:4px;">What they said:</div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                ${item.sample_spoken.map(s => `<span class="mode-pill">"${esc(s)}"</span>`).join("")}
+              </div>
+            ` : ""}
+          </div>`
+        ).join("")
+        : `<div class="card" style="text-align:center; color:var(--ink-muted);">No misconception patterns detected yet. Have students attempt quizzes to see diagnostic data here.</div>`;
+
+      tabContentHtml = `
+        <section class="card" style="margin-bottom:20px;">
+          <div class="section-head">
+            <h2>🧠 Student Misconception Diagnostics</h2>
+            <span>Common wrong-answer patterns detected — no AI required, just rule-based analysis</span>
+          </div>
+          <p style="font-size:0.88rem; color:var(--ink-muted); margin:0 0 18px;">
+            Each wrong option in a question is linked to a specific misconception. When students answer incorrectly, the system identifies
+            <em>why</em> — e.g., "14 students think 5+3=9 (counted start number twice)". Use this to target your teaching.
+          </p>
+          ${insightCards}
+        </section>
+      `;
     }
 
     const modalHtml = state.modalOpen
@@ -2129,6 +2241,9 @@
         </button>
         <button class="subtab teacher-subtab ${state.teacherTab === "leaderboard" ? "active" : ""}" type="button" data-tab="leaderboard">
           🏆 Leaderboard & Badges
+        </button>
+        <button class="subtab teacher-subtab ${state.teacherTab === "misconceptions" ? "active" : ""}" type="button" data-tab="misconceptions">
+          🧠 Misconceptions ${(d.misconception_insights || []).length > 0 ? `<span class="nav-badge">${(d.misconception_insights || []).length}</span>` : ""}
         </button>
       </div>
 
@@ -3057,6 +3172,7 @@
         </div>
         <div class="dash-controls">
           <button id="study-start-quiz-btn" class="btn btn-primary btn-sm" type="button">🎙️ Practice Quiz →</button>
+          <button id="study-print-btn" class="btn btn-ghost btn-sm" type="button">📄 Export PDF</button>
           <button id="study-refresh-btn" class="btn btn-ghost btn-sm" type="button">↻ Refresh</button>
         </div>
       </div>
@@ -3082,6 +3198,42 @@
           <div class="kpi-value">${s.total_study_time_sec || 0}s</div>
           <div class="kpi-sub">Avg ${((s.avg_response_ms || 0) / 1000).toFixed(1)}s per question</div>
         </div>
+      </section>
+
+
+      <section class="card" style="margin-bottom:20px;">
+        <div class="section-head">
+          <h2>📅 7-Day Study Activity</h2>
+          <span>Days you practiced this week</span>
+        </div>
+        <div class="heatmap-grid" aria-label="Study activity last 7 days">
+          ${(() => {
+            const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+            const now = new Date();
+            const cells = [];
+            const studiedDays = new Set();
+            (data.studied_questions || []).forEach(q => {
+              if (q.last_studied_at) {
+                const d = new Date(q.last_studied_at);
+                const diff = Math.floor((now - d) / 86400000);
+                if (diff < 7) studiedDays.add(diff);
+              }
+            });
+            for (let i = 6; i >= 0; i--) {
+              const active = studiedDays.has(i);
+              const label = i === 0 ? "Today" : i === 1 ? "Yesterday" : days[(now.getDay() - i + 7) % 7];
+              cells.push(`<div class="heatmap-cell${active ? " active" : ""}" title="${label}">${label[0]}</div>`);
+            }
+            return cells.join("");
+          })()}
+        </div>
+        <p style="font-size:0.8rem; color:var(--ink-muted); margin:8px 0 0;">
+          ${(data.studied_questions || []).filter(q => {
+            if (!q.last_studied_at) return false;
+            const diff = Math.floor((new Date() - new Date(q.last_studied_at)) / 86400000);
+            return diff < 7;
+          }).length > 0 ? "Great consistency! Keep studying daily to build retention." : "No activity in the last 7 days. Start a quiz to light up your heatmap!"}
+        </p>
       </section>
 
       <section class="dash-two-col">
@@ -3143,6 +3295,7 @@
       render();
     });
     document.getElementById("study-refresh-btn")?.addEventListener("click", loadStudyDetailsView);
+    document.getElementById("study-print-btn")?.addEventListener("click", () => window.print());
     document.getElementById("study-open-doubts-btn")?.addEventListener("click", async () => {
       state.view = "doubts";
       render();
@@ -3152,6 +3305,17 @@
       btn.addEventListener("click", () => speakDoubtOrReply(btn.dataset.lang, btn.dataset.text));
     });
   }
+
+  // Offline / online detection
+  window.addEventListener("offline", () => {
+    showToast("📵 You are offline. Quiz works but scores won't save until reconnected.");
+    state.connected = false;
+    if (state.view === "home") renderHome();
+  });
+  window.addEventListener("online", () => {
+    showToast("✅ Back online! Scores are being synced.");
+    bootstrap();
+  });
 
   bootstrap();
 })();
