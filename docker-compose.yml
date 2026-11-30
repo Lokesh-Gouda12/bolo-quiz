@@ -1,15 +1,56 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  Bolo Quiz  •  docker-compose.yml
+#
+#  One command to start:   docker compose up --build
+#
+#  Ports exposed to host
+#  ─────────────────────────────────────────────────────────────────────────────
+#   http://localhost:3000  →  Full app  (nginx serves frontend + proxies /api/*)
+#   http://localhost:8000  →  Raw API   (FastAPI, useful for judges to test API)
+#
+#  No .env file is required. The app starts with safe built-in defaults.
+#  Copy .env.example → .env only if you want to override something.
+# ─────────────────────────────────────────────────────────────────────────────
+
 services:
+
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
     env_file:
-      - path: .env      # optional: the app starts fine without it
+      - path: .env          # optional — app starts fine without it
         required: false
+    ports:
+      - "8000:8000"         # expose raw API for judges / curl testing
+    environment:
+      - APP_ENV=production
+      - CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
     restart: unless-stopped
+    networks:
+      - bolo-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
     ports:
-      - "3000:80"
+      - "3000:80"           # ← judges open http://localhost:3000  — shows full app
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped
+    networks:
+      - bolo-net
+
+networks:
+  bolo-net:
+    driver: bridge
