@@ -16,7 +16,7 @@ const API_BASE_URL = (() => {
 const API = {
   async request(path, options = {}) {
     const controller = new AbortController();
-    const timeoutMs = options.timeoutMs || (API_BASE_URL ? 15000 : 8000);
+    const timeoutMs = options.timeoutMs || (API_BASE_URL ? 65000 : 8000);
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     let r;
     try {

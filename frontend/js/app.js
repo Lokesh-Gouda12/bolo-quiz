@@ -103,6 +103,8 @@
     dashboardData: null,
     modalOpen: false,
     heroDemoIdx: 0,
+    serverWaking: false,
+    serverWakingRetry: 0,
   };
 
   const HERO_DEMOS = [
@@ -279,9 +281,19 @@
 
   function setServerStatus(online) {
     state.connected = online;
+    state.serverWaking = false;
+    state.serverWakingRetry = 0;
     serverPill.classList.remove("checking", "online", "offline");
     serverPill.classList.add(online ? "online" : "offline");
     serverPillText.textContent = online ? "Live API" : "Offline";
+  }
+
+  function setServerWaking(retry) {
+    state.serverWaking = true;
+    state.serverWakingRetry = retry;
+    serverPill.classList.remove("checking", "online", "offline");
+    serverPill.classList.add("checking");
+    serverPillText.textContent = `Waking… (${retry}/3)`;
   }
 
   async function refreshGlobalBadges() {
@@ -303,33 +315,51 @@
 
   async function bootstrap() {
     initTheme();
-    // Render immediately so the user never stares at a blank page while API calls load
+    // Show UI immediately — user never stares at a blank white page
     render();
-    try {
-      const [_, langs] = await Promise.all([
-        API.health(),
-        API.languages(),
-      ]);
-      setServerStatus(true);
-      state.languages = langs;
-      if (state.languages.length && !state.languages.some((l) => l.id === state.doubtForm.lang)) {
-        state.doubtForm.lang = state.languages[0].id;
+
+    const MAX_RETRIES = 3;
+    let retries = 0;
+
+    async function tryConnect() {
+      try {
+        const [_, langs] = await Promise.all([
+          API.health(),
+          API.languages(),
+        ]);
+        setServerStatus(true);
+        state.languages = langs;
+        if (state.languages.length && !state.languages.some((l) => l.id === state.doubtForm.lang)) {
+          state.doubtForm.lang = state.languages[0].id;
+        }
+        render();
+
+        const tasks = [
+          refreshGlobalBadges(),
+          loadDoubtFormQuestions(state.doubtForm.lang),
+        ];
+        if (isTeacher() && state.view === "teacher") {
+          tasks.push(loadDashboard({ silent: true }));
+          syncLiveRefresh();
+        }
+        await Promise.allSettled(tasks);
+        // Keep the server warm: ping every 10 min to prevent Render cold-start
+        setInterval(() => { if (state.connected) API.health().catch(() => {}); }, 600000);
+      } catch (err) {
+        const isTimeout = err.message === "Request timed out" || err.name === "AbortError" || String(err.message).includes("timeout");
+        if (isTimeout && retries < MAX_RETRIES) {
+          retries++;
+          setServerWaking(retries);
+          render();
+          setTimeout(tryConnect, 3000);
+          return;
+        }
+        setServerStatus(false);
       }
       render();
-
-      const tasks = [
-        refreshGlobalBadges(),
-        loadDoubtFormQuestions(state.doubtForm.lang),
-      ];
-      if (isTeacher() && state.view === "teacher") {
-        tasks.push(loadDashboard({ silent: true }));
-        syncLiveRefresh();
-      }
-      await Promise.allSettled(tasks);
-    } catch (err) {
-      setServerStatus(false);
     }
-    render();
+
+    await tryConnect();
   }
 
   async function loadDoubtFormQuestions(langId) {
@@ -901,6 +931,14 @@
 
     const offlineBanner = state.connected
       ? ""
+      : state.serverWaking
+      ? `<div class="card" style="border-color: var(--warning, #f59e0b); margin-bottom: 22px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div>
+            <strong style="color:var(--warning, #f59e0b);">⏳ Server is Waking Up…</strong>
+            <div style="font-size:0.9rem; color:var(--ink-muted);">Render's free server sleeps after 15 min. Usually ready in 30–60 seconds. Retrying automatically…</div>
+          </div>
+          <button id="retry-conn-btn" class="btn btn-primary btn-sm" type="button">↺ Retry Now</button>
+        </div>`
       : `<div class="card" style="border-color: var(--danger); margin-bottom: 22px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
           <div>
             <strong style="color:var(--danger);">Backend server unreachable</strong>
@@ -2072,7 +2110,27 @@
     ].join("");
 
     if (!d) {
-      root.innerHTML = `<div class="card">Loading class analytics...</div>`;
+      const isWaking = state.serverWaking;
+      const retryNum = state.serverWakingRetry || 1;
+      root.innerHTML = `
+        <div class="card" style="text-align:center; padding:48px 24px; max-width:520px; margin:40px auto;">
+          <div style="font-size:2.8rem; margin-bottom:16px;">${isWaking ? "⏳" : "📡"}</div>
+          <h2 style="font-family:var(--font-display); margin:0 0 10px; font-size:1.4rem;">
+            ${isWaking ? "Server is Waking Up…" : "Loading Class Analytics…"}
+          </h2>
+          ${isWaking
+            ? `<p style="color:var(--ink-muted); margin:0 0 20px; line-height:1.6;">
+                Render's free server sleeps after 15 min of inactivity.<br>
+                It will be ready in <strong>~30–60 seconds</strong>. Please wait…
+               </p>
+               <div class="spinner-ring" style="margin:0 auto 20px;"></div>
+               <p style="font-size:0.82rem; color:var(--ink-muted); margin:0 0 16px;">
+                 Auto-retry attempt <strong>${retryNum}</strong> of 3…
+               </p>
+               <button id="manual-retry-btn" class="btn btn-primary" style="margin-top:4px;" type="button">↺ Retry Now</button>`
+            : `<div class="spinner-ring" style="margin:0 auto;"></div>`}
+        </div>`;
+      document.getElementById("manual-retry-btn")?.addEventListener("click", () => bootstrap());
       return;
     }
 
